@@ -1,0 +1,61 @@
+'use client';
+
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { api, readTokens, writeTokens, type Tokens, type User } from '@/lib/api';
+
+interface AuthState {
+  user: User | null;
+  /** 저장된 토큰으로 내 정보를 불러오는 중 */
+  loading: boolean;
+  signIn: (result: { user: User; tokens: Tokens }) => void;
+  signOut: () => Promise<void>;
+  setUser: (user: User) => void;
+}
+
+const AuthContext = createContext<AuthState>({ user: null, loading: true, signIn: () => {}, signOut: async () => {}, setUser: () => {} });
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    if (!readTokens()) {
+      setUser(null);
+      setLoading(false);
+      return;
+    }
+    try {
+      setUser(await api<User>('GET', '/users/me'));
+    } catch {
+      setUser(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void Promise.resolve().then(load);
+    // 다른 탭에서 로그인·로그아웃하면 따라간다
+    const onStorage = (event: StorageEvent) => event.key === 'holy365.tokens' && load();
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [load]);
+
+  const signIn = useCallback((result: { user: User; tokens: Tokens }) => {
+    writeTokens(result.tokens);
+    setUser(result.user);
+  }, []);
+
+  const signOut = useCallback(async () => {
+    const tokens = readTokens();
+    if (tokens) await api('POST', '/auths/logout', { refreshToken: tokens.refreshToken }).catch(() => undefined);
+    writeTokens(null);
+    setUser(null);
+  }, []);
+
+  return <AuthContext.Provider value={{ user, loading, signIn, signOut, setUser }}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  return useContext(AuthContext);
+}

@@ -1,26 +1,70 @@
 @import "tailwindcss";
 
+/* 쌀종이(paper) 위에 먹(ink)과 쪽빛(indigo). 인주(seal)는 완주 도장에만 쓴다 */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --paper: #f3f4f1;
+  --sheet: #fbfbf9;
+  --ink: #1b2340;
+  --ink-soft: #4a5370;
+  --indigo: #2f4a8a;
+  --indigo-soft: #dfe5f1;
+  --mist: #b9c1cf;
+  --rule: #dde1e6;
+  --seal: #b8322a;
+  --wrong-bg: #f7dcd8;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not([data-theme="light"]) {
+    --paper: #11162a;
+    --sheet: #171d35;
+    --ink: #e8eaf1;
+    --ink-soft: #a6adc2;
+    --indigo: #8fa8e6;
+    --indigo-soft: #26305a;
+    --mist: #4f5878;
+    --rule: #262d4a;
+    --seal: #e0574c;
+    --wrong-bg: #4a2228;
   }
 }
 
+@theme inline {
+  --color-paper: var(--paper);
+  --color-sheet: var(--sheet);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-indigo: var(--indigo);
+  --color-indigo-soft: var(--indigo-soft);
+  --color-mist: var(--mist);
+  --color-rule: var(--rule);
+  --color-seal: var(--seal);
+  --color-wrong-bg: var(--wrong-bg);
+  --font-sans: var(--font-ui), var(--font-ui-zh), system-ui, sans-serif;
+  --font-serif: var(--font-scripture), var(--font-scripture-zh), 'Noto Serif KR', serif;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--indigo);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* 완주 도장 — 한 번만 찍히는 움직임 */
+@keyframes stamp {
+  0% { transform: scale(1.8) rotate(-14deg); opacity: 0; }
+  60% { transform: scale(0.94) rotate(-8deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-8deg); opacity: 1; }
+}
+.animate-stamp { animation: stamp 520ms cubic-bezier(.2,.8,.3,1.2) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-stamp { animation: none; transform: rotate(-8deg); }
 }
