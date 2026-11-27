@@ -50,3 +50,27 @@ export interface ChapterState {
   inPass: number;
   counts: { verse: number; count: number }[];
 }
+
+export interface ChurchRef {
+  id: string;
+  name: string;
+  region?: string;
+  memberCount?: number;
+}
+
+export interface UserCard {
+  id: string;
+  name: string;
+  iconImageUrl: string | null;
+  church: ChurchRef | null;
+  weekVerses: number;
+  lastActiveDay: string | null;
+}
+
+export interface Profile {
+  user: { id: string; name: string; iconImageUrl: string | null; church: ChurchRef | null; joinedAt: string };
+  follow: { followers: number; following: number; isFollowing: boolean; followsMe: boolean };
+  isMe: boolean;
+  visible: boolean;
+  summary: Summary | null;
+}

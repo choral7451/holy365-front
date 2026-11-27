@@ -5,6 +5,7 @@ import { api, writeTokens, type User } from '@/lib/api';
 import { useErrorText, useI18n } from '@/lib/i18n-context';
 import { useRequireAuth } from '@/lib/use-require-auth';
 import { fill } from '@/lib/i18n';
+import { ChurchPicker } from '@/components/church-picker';
 
 const PROVIDER_NAMES: Record<string, string> = { google: 'Google', kakao: 'Kakao', naver: 'NAVER', dev: 'Dev' };
 
@@ -26,6 +27,7 @@ export function SettingsView() {
   const [name, setName] = useState<string | null>(null);
   const [message, setMessage] = useState<{ key: string; text: string; error?: boolean } | null>(null);
   const [confirmText, setConfirmText] = useState('');
+  const [picking, setPicking] = useState(false);
 
   if (!user) return null;
 
@@ -65,6 +67,47 @@ export function SettingsView() {
           <button className="mt-4 rounded-lg bg-indigo px-5 py-2.5 font-semibold text-white">{t.settings.save}</button>
           {note('profile')}
         </form>
+      </Section>
+
+      <Section title={t.settings.church}>
+        <p className="text-sm text-ink-soft">{t.settings.churchHint}</p>
+        {picking ? (
+          <div className="mt-4">
+            <ChurchPicker onDone={() => setPicking(false)} />
+          </div>
+        ) : (
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <span className="flex-1 text-[16px] font-medium">{user.church ? `${user.church.name} · ${user.church.region}` : <span className="text-ink-soft">{t.settings.churchNone}</span>}</span>
+            <button onClick={() => setPicking(true)} className="rounded-lg bg-surface px-4 py-2 text-sm font-semibold">
+              {user.church ? t.settings.churchChange : t.social.addChurch}
+            </button>
+            {user.church && (
+              <button onClick={() => run('church', async () => setUser(await api<User>('PUT', '/users/me', { churchId: null })), '')} className="text-sm text-ink-soft">
+                {t.settings.churchRemove}
+              </button>
+            )}
+          </div>
+        )}
+      </Section>
+
+      <Section title={t.settings.privacy}>
+        <label className="flex cursor-pointer items-start justify-between gap-4">
+          <span>
+            <span className="block font-medium">{t.settings.profilePublic}</span>
+            <span className="mt-1 block text-sm text-ink-soft">{t.settings.profilePublicHint}</span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={user.profilePublic}
+            onChange={event => run('privacy', async () => setUser(await api<User>('PUT', '/users/me', { profilePublic: event.target.checked })), '')}
+            className="peer sr-only"
+          />
+          <span aria-hidden className={`relative mt-0.5 h-7 w-12 shrink-0 rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-indigo peer-focus-visible:ring-offset-2 ${user.profilePublic ? 'bg-indigo' : 'bg-mist'}`}>
+            <span className={`absolute top-0.5 size-6 rounded-full bg-white shadow transition-transform ${user.profilePublic ? 'translate-x-5' : 'translate-x-0.5'}`} />
+          </span>
+        </label>
+        {note('privacy')}
       </Section>
 
       <Section title={t.settings.account}>

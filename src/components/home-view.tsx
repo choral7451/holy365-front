@@ -114,7 +114,9 @@ function Rankings() {
           data.rows.map(row => (
             <li key={row.userId} className="flex items-center gap-4 py-3.5">
               <span className={`w-7 text-center text-[15px] font-bold ${row.rank <= 3 ? 'text-indigo' : 'text-ink-soft'}`}>{row.rank}</span>
-              <span className="flex-1 truncate text-[15px] font-medium">{row.name}</span>
+              <Link href={`/${lang}/u/${row.userId}`} className="flex-1 truncate text-[15px] font-medium hover:text-indigo">
+                {row.name}
+              </Link>
               <span className="whitespace-nowrap text-[15px] text-ink-soft">{fill(t.home.verses, { n: fmt(row.verses) })}</span>
             </li>
           ))

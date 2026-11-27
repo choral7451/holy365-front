@@ -44,6 +44,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signIn = useCallback((result: { user: User; tokens: Tokens }) => {
     writeTokens(result.tokens);
     setUser(result.user);
+    // 로그인 응답에는 교회가 없다 — 내 정보를 다시 읽어 채운다
+    api<User>('GET', '/users/me').then(setUser).catch(() => undefined);
   }, []);
 
   const signOut = useCallback(async () => {

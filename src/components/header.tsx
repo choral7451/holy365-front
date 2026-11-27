@@ -49,6 +49,7 @@ export function Header() {
         </Link>
         <nav className="hidden items-center gap-7 sm:flex">
           {link('/bible', t.nav.bible)}
+          {ready && user && link('/friends', t.nav.friends)}
           {ready && user && link('/me', t.nav.progress)}
         </nav>
         <div className="ml-auto flex items-center gap-4 text-sm">
@@ -80,6 +81,7 @@ const TAB_ICONS: Record<string, React.ReactNode> = {
   home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
   bible: <path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zm0 15A1.5 1.5 0 0 0 6.5 21H19M9 7h6" />,
   me: <path d="M4 20V10m6 10V4m6 16v-7m4 7H2" />,
+  friends: <path d="M16 21v-1.5A3.5 3.5 0 0 0 12.5 16h-5A3.5 3.5 0 0 0 4 19.5V21M10 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm8-6.5a3.5 3.5 0 0 1 0 6.5M22 21v-1.5a3.5 3.5 0 0 0-2.5-3.35" />,
   settings: <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0-5v2m0 14v2m9-9h-2M5 12H3m15.4-6.4-1.4 1.4M7 17l-1.4 1.4m12.8 0L17 17M7 7 5.6 5.6" />,
 };
 
@@ -93,8 +95,8 @@ export function TabBar() {
   const tabs = [
     { key: 'home', href: `/${lang}`, label: t.nav.home, active: pathname === `/${lang}` },
     { key: 'bible', href: `/${lang}/bible`, label: t.nav.bible, active: pathname.startsWith(`/${lang}/bible`) || pathname.startsWith(`/${lang}/write`) },
-    { key: 'me', href: ready && user ? `/${lang}/me` : `/${lang}/login?next=/${lang}/me`, label: t.nav.progress, active: pathname.startsWith(`/${lang}/me`) },
-    { key: 'settings', href: ready && user ? `/${lang}/settings` : `/${lang}/login`, label: ready && user ? t.nav.settings : t.nav.login, active: pathname.startsWith(`/${lang}/settings`) || pathname.startsWith(`/${lang}/login`) },
+    { key: 'friends', href: ready && user ? `/${lang}/friends` : `/${lang}/login?next=/${lang}/friends`, label: t.nav.friends, active: pathname.startsWith(`/${lang}/friends`) || pathname.startsWith(`/${lang}/u/`) || pathname.startsWith(`/${lang}/church`) },
+    { key: 'me', href: ready && user ? `/${lang}/me` : `/${lang}/login?next=/${lang}/me`, label: t.nav.progress, active: pathname.startsWith(`/${lang}/me`) || pathname.startsWith(`/${lang}/settings`) },
   ];
 
   return (

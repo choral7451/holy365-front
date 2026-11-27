@@ -12,6 +12,8 @@ export interface User {
   provider: string;
   iconImageUrl: string | null;
   locale: 'ko' | 'en';
+  church: { id: string; name: string; region: string; memberCount: number } | null;
+  profilePublic: boolean;
   createdAt: string;
 }
 
