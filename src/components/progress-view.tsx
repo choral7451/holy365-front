@@ -9,14 +9,9 @@ import { useVersions } from '@/lib/use-versions';
 import { bookName } from '@/lib/books';
 import { fill } from '@/lib/i18n';
 import { VersionSwitch } from '@/components/version-switch';
+import { CALENDAR_WEEKS, ContributionCalendar, type CalendarDay } from '@/components/contribution-calendar';
 import type { BookProgress, Summary } from '@/lib/types';
 
-interface Day {
-  day: string;
-  verses: number;
-}
-
-const WEEKS = 26;
 
 function mapCellClass(passes: number, inPass: number): string {
   if (passes >= 3) return 'bg-indigo';
@@ -26,38 +21,6 @@ function mapCellClass(passes: number, inPass: number): string {
   return 'bg-surface';
 }
 
-function kstToday(): string {
-  return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
-}
-
-function addDays(day: string, n: number): string {
-  return new Date(Date.parse(`${day}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
-}
-
-/** 최근 26주 — 열이 한 주(일~토), 칸이 하루 */
-function Calendar({ days, label }: { days: Day[]; label: (day: string, verses: number) => string }) {
-  const byDay = new Map(days.map(d => [d.day, d.verses]));
-  const today = kstToday();
-  const todayDow = new Date(`${today}T00:00:00Z`).getUTCDay();
-  const start = addDays(today, -(WEEKS - 1) * 7 - todayDow);
-  const max = Math.max(1, ...days.map(d => d.verses));
-
-  return (
-    <div className="overflow-x-auto">
-      <div className="grid w-max grid-flow-col grid-rows-7 gap-[3px]">
-        {Array.from({ length: WEEKS * 7 }, (_, i) => {
-          const day = addDays(start, i);
-          if (day > today) return <span key={day} className="size-3" />;
-          const verses = byDay.get(day) ?? 0;
-          const level = verses === 0 ? 0 : Math.ceil((verses / max) * 4);
-          const cls = ['bg-surface', 'bg-indigo/30', 'bg-indigo/55', 'bg-indigo/80', 'bg-indigo'][level];
-          return <span key={day} title={label(day, verses)} className={`size-3 rounded-[3px] ${cls}`} />;
-        })}
-      </div>
-    </div>
-  );
-}
-
 export function ProgressView() {
   const { lang, t } = useI18n();
   const errorText = useErrorText();
@@ -65,13 +28,13 @@ export function ProgressView() {
   const { versions, selected, select } = useVersions(lang);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [books, setBooks] = useState<BookProgress[] | null>(null);
-  const [days, setDays] = useState<Day[]>([]);
+  const [days, setDays] = useState<CalendarDay[]>([]);
   const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
     if (!user) return;
     api<Summary>('GET', '/progress/summary').then(setSummary).catch(setError);
-    api<{ days: Day[] }>('GET', `/progress/daily?days=${WEEKS * 7}`).then(r => setDays(r.days)).catch(() => undefined);
+    api<{ days: CalendarDay[] }>('GET', `/progress/daily?days=${CALENDAR_WEEKS * 7}`).then(r => setDays(r.days)).catch(() => undefined);
   }, [user]);
 
   useEffect(() => {
@@ -138,8 +101,15 @@ export function ProgressView() {
         </section>
       )}
 
+      <section className="mt-10">
+        <h2 className="text-xl font-bold">{t.progress.calendar}</h2>
+        <div className="mt-2">
+          <ContributionCalendar days={days} />
+        </div>
+      </section>
+
       {books && (
-        <section className="mt-10">
+        <section className="mt-12">
           <h2 className="text-xl font-bold">{t.progress.map}</h2>
           <p className="mt-1 text-sm text-ink-soft">{t.progress.mapHint}</p>
           <div className="mt-4 space-y-1.5">
@@ -163,12 +133,6 @@ export function ProgressView() {
         </section>
       )}
 
-      <section className="mt-12">
-        <h2 className="text-xl font-bold">{t.progress.calendar}</h2>
-        <div className="mt-4">
-          <Calendar days={days} label={(day, verses) => fill(t.progress.dayVerses, { day, n: verses })} />
-        </div>
-      </section>
 
       {started.length > 0 && (
         <section className="mt-12">
