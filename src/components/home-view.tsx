@@ -10,6 +10,7 @@ import { fill } from '@/lib/i18n';
 import { dailyVerseRef } from '@/lib/daily-verse';
 import { useHydrated } from '@/lib/use-hydrated';
 import type { Summary } from '@/lib/types';
+import { Avatar } from '@/components/user-row';
 
 type Period = 'day' | 'week' | 'month';
 
@@ -149,55 +150,40 @@ export function HomeView() {
   const resumeHref = last?.last ? `/${lang}/write/${last.code}/${last.last.book}/${last.last.chapter}` : `/${lang}/bible`;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 sm:px-6">
-      <section className="pb-10 pt-10 sm:pt-14">
-        <h1 className="max-w-xl text-[30px] font-bold leading-[1.35] tracking-[-0.03em] break-keep sm:text-[38px]">{t.home.title}</h1>
-        <p className="mt-3 max-w-lg text-[16px] leading-[1.7] text-ink-soft break-keep">{t.home.lead}</p>
-
-        {user && summary ? (
-          <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-4 rounded-2xl border border-rule px-6 py-5">
-            <div>
-              <p className="text-sm text-ink-soft">{t.home.myToday}</p>
-              <p className="mt-0.5 text-lg font-bold">
-                {fill(t.progress.today, { n: summary.today.verses })} · {fill(t.progress.streak, { n: summary.streak.current })}
-              </p>
-            </div>
-            <Link href={resumeHref} className="ml-auto rounded-lg bg-indigo px-5 py-3 text-[15px] font-semibold text-white hover:brightness-95">
-              {last?.last ? fill(t.bible.resume, { book: bookName(last.last.book, lang), chapter: last.last.chapter }) : t.home.start}
-            </Link>
+    <div className="mx-auto max-w-4xl px-4 sm:px-6">
+      {user ? (
+        <section className="flex flex-wrap items-center gap-4 pb-8 pt-8 sm:pt-12">
+          <Avatar name={user.name} url={user.iconImageUrl} size={52} />
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-[22px] font-bold tracking-tight">{fill(t.home.greeting, { name: user.name })}</h1>
+            <p className="text-[15px] text-ink-soft">
+              {summary ? `${fill(t.progress.today, { n: summary.today.verses })} · ${fill(t.progress.streak, { n: summary.streak.current })}` : '\u00a0'}
+            </p>
           </div>
-        ) : (
+          <Link href={resumeHref} className="w-full rounded-lg bg-indigo px-5 py-3 text-center text-[15px] font-semibold text-white hover:brightness-95 sm:w-auto">
+            {last?.last ? fill(t.bible.resume, { book: bookName(last.last.book, lang), chapter: last.last.chapter }) : t.home.start}
+          </Link>
+        </section>
+      ) : (
+        <section className="pb-10 pt-10 sm:pt-16">
+          <h1 className="max-w-xl text-[30px] font-bold leading-[1.35] tracking-[-0.03em] break-keep sm:text-[38px]">{t.home.title}</h1>
+          <p className="mt-3 max-w-lg text-[16px] leading-[1.7] text-ink-soft break-keep">{t.home.lead}</p>
           <div className="mt-7 flex flex-wrap gap-2.5">
             <Link href={`/${lang}/bible`} className="rounded-lg bg-indigo px-5 py-3 text-[15px] font-semibold text-white hover:brightness-95">
               {t.home.start}
             </Link>
-            {!user && (
-              <Link href={`/${lang}/login`} className="rounded-lg bg-surface px-5 py-3 text-[15px] font-semibold text-ink hover:brightness-95">
-                {t.home.signup}
-              </Link>
-            )}
+            <Link href={`/${lang}/login`} className="rounded-lg bg-surface px-5 py-3 text-[15px] font-semibold text-ink hover:brightness-95">
+              {t.home.signup}
+            </Link>
           </div>
-        )}
-      </section>
-
-      <DailyVerse />
-
-      {stats && (
-        <section className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-rule bg-rule">
-          {[
-            [t.home.todayWriters, fill(t.home.people, { n: fmt(stats.todayWriters) }), fill(t.home.verses, { n: fmt(stats.todayVerses) })],
-            [t.home.together, fill(t.home.people, { n: fmt(stats.totalWriters) }), fill(t.home.verses, { n: fmt(stats.totalVerses) })],
-          ].map(([label, main, sub]) => (
-            <div key={label} className="bg-paper px-5 py-5 sm:px-7">
-              <p className="text-sm text-ink-soft">{label}</p>
-              <p className="mt-1 text-[22px] font-bold tracking-tight">{main}</p>
-              <p className="text-sm text-ink-soft">{sub}</p>
-            </div>
-          ))}
         </section>
       )}
 
-      <div className="mt-14 grid gap-14 lg:grid-cols-[1.3fr_1fr] lg:gap-12">
+      <DailyVerse />
+
+      {stats && stats.todayWriters > 0 && <p className="mt-5 text-center text-sm text-ink-soft">{fill(t.home.community, { p: fmt(stats.todayWriters), v: fmt(stats.todayVerses) })}</p>}
+
+      <div className="mt-12 grid gap-12 lg:grid-cols-[1.3fr_1fr] lg:gap-10">
         <Rankings />
 
         <section>
@@ -209,9 +195,9 @@ export function HomeView() {
                   <Link href={`/${lang}/write/${item.versionCode}/${item.book}/${item.chapter}`} className="flex items-center gap-3 py-3.5 hover:text-indigo">
                     <span className="flex-1 text-[15px] font-medium">
                       {bookName(item.book, lang)} {fill(t.home.chapterSuffix, { n: item.chapter })}
+                      <span className="ml-2 text-xs font-normal text-ink-soft">{item.versionCode === 'NKRV' ? (lang === 'en' ? 'NKRV' : '개역개정') : item.versionCode}</span>
                     </span>
-                    <span className="text-xs text-ink-soft">{item.versionCode === 'NKRV' ? (lang === 'en' ? 'NKRV' : '개역개정') : item.versionCode}</span>
-                    <span className="whitespace-nowrap pl-2 text-right text-sm text-ink-soft">{fill(t.home.people, { n: item.writers })}</span>
+                    <span className="whitespace-nowrap text-sm text-ink-soft">{fill(t.home.people, { n: item.writers })}</span>
                   </Link>
                 </li>
               ))}
@@ -222,18 +208,21 @@ export function HomeView() {
         </section>
       </div>
 
-      <section className="mt-16 grid gap-x-10 gap-y-8 border-t border-rule py-12 sm:grid-cols-3">
-        {[
-          [t.home.point1Title, t.home.point1],
-          [t.home.point2Title, t.home.point2],
-          [t.home.point3Title, t.home.point3],
-        ].map(([title, body]) => (
-          <div key={title}>
-            <h2 className="text-[16px] font-bold">{title}</h2>
-            <p className="mt-2 text-[15px] leading-[1.7] text-ink-soft break-keep">{body}</p>
-          </div>
-        ))}
-      </section>
+      {!user && (
+        <section className="mt-16 grid gap-x-10 gap-y-8 border-t border-rule py-12 sm:grid-cols-3">
+          {[
+            [t.home.point1Title, t.home.point1],
+            [t.home.point2Title, t.home.point2],
+            [t.home.point3Title, t.home.point3],
+          ].map(([title, body]) => (
+            <div key={title}>
+              <h2 className="text-[16px] font-bold">{title}</h2>
+              <p className="mt-2 text-[15px] leading-[1.7] text-ink-soft break-keep">{body}</p>
+            </div>
+          ))}
+        </section>
+      )}
+      <div className="h-12" />
     </div>
   );
 }

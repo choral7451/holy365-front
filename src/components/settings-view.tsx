@@ -1,6 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { readTokens, API_URL } from '@/lib/api';
+import { useAuth } from '@/lib/auth-context';
+import { Avatar } from '@/components/user-row';
 import { api, writeTokens, type User } from '@/lib/api';
 import { useErrorText, useI18n } from '@/lib/i18n-context';
 import { useRequireAuth } from '@/lib/use-require-auth';
@@ -24,6 +28,10 @@ export function SettingsView() {
   const { lang, t } = useI18n();
   const errorText = useErrorText();
   const { user, setUser } = useRequireAuth();
+  const { signOut } = useAuth();
+  const router = useRouter();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
   const [name, setName] = useState<string | null>(null);
   const [message, setMessage] = useState<{ key: string; text: string; error?: boolean } | null>(null);
   const [confirmText, setConfirmText] = useState('');
@@ -49,11 +57,57 @@ export function SettingsView() {
       </p>
     );
 
+  /** 프로필 사진 — multipart 라 공용 api() 대신 직접 보낸다 (토큰 만료 시엔 한 번 다시 로그인 안내) */
+  const uploadAvatar = async (file: File) => {
+    setUploading(true);
+    setMessage(null);
+    try {
+      const body = new FormData();
+      body.append('file', file);
+      const response = await fetch(`${API_URL}/holy365/users/me/avatar`, { method: 'POST', headers: { Authorization: `Bearer ${readTokens()?.accessToken ?? ''}` }, body });
+      const json = await response.json();
+      if (!response.ok) throw json;
+      setUser(json.item);
+    } catch (e) {
+      setMessage({ key: 'avatar', text: errorText(e), error: true });
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
+
   return (
-    <div className="mx-auto max-w-xl px-4 py-10">
+    <div className="mx-auto max-w-xl px-4 py-8 sm:py-10">
       <h1 className="text-[28px] font-bold tracking-tight">{t.settings.title}</h1>
 
       <Section title={t.settings.profile}>
+        <div className="mb-6 flex items-center gap-4">
+          <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} className="relative rounded-full" aria-label={t.settings.changePhoto}>
+            <Avatar name={user.name} url={user.iconImageUrl} size={72} />
+            {uploading && <span className="absolute inset-0 animate-pulse rounded-full bg-paper/60" />}
+          </button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} className="rounded-lg bg-surface px-3.5 py-2 text-sm font-semibold">
+              {t.settings.changePhoto}
+            </button>
+            {user.iconImageUrl && (
+              <button type="button" onClick={() => run('avatar', async () => setUser(await api<User>('DELETE', '/users/me/avatar')), '')} className="px-2 text-sm text-ink-soft">
+                {t.settings.removePhoto}
+              </button>
+            )}
+          </div>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            className="hidden"
+            onChange={event => {
+              const file = event.target.files?.[0];
+              if (file) uploadAvatar(file);
+            }}
+          />
+        </div>
+        {note('avatar')}
         <form
           onSubmit={event => {
             event.preventDefault();
@@ -77,7 +131,7 @@ export function SettingsView() {
           </div>
         ) : (
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <span className="flex-1 text-[16px] font-medium">{user.church ? `${user.church.name} · ${user.church.region}` : <span className="text-ink-soft">{t.settings.churchNone}</span>}</span>
+            <span className="basis-full text-[16px] font-medium sm:basis-auto sm:flex-1">{user.church ? `${user.church.name} · ${user.church.region}` : <span className="text-ink-soft">{t.settings.churchNone}</span>}</span>
             <button onClick={() => setPicking(true)} className="rounded-lg bg-surface px-4 py-2 text-sm font-semibold">
               {user.church ? t.settings.churchChange : t.social.addChurch}
             </button>
@@ -113,6 +167,9 @@ export function SettingsView() {
       <Section title={t.settings.account}>
         <p className="text-ink-soft">{fill(t.settings.loggedInWith, { provider: PROVIDER_NAMES[user.provider] ?? user.provider })}</p>
         {user.email && <p className="mt-1 text-ink-soft">{user.email}</p>}
+        <button onClick={() => signOut().then(() => router.push(`/${lang}`))} className="mt-4 rounded-lg bg-surface px-4 py-2 text-sm font-semibold">
+          {t.nav.logout}
+        </button>
       </Section>
 
       <Section title={t.settings.withdraw}>

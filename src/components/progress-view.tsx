@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { useErrorText, useI18n } from '@/lib/i18n-context';
@@ -12,17 +12,11 @@ import { useVersions } from '@/lib/use-versions';
 import { bookName } from '@/lib/books';
 import { fill } from '@/lib/i18n';
 import { VersionSwitch } from '@/components/version-switch';
+import { BookGrid } from '@/components/book-grid';
 import { CALENDAR_WEEKS, ContributionCalendar, type CalendarDay } from '@/components/contribution-calendar';
 import type { BookProgress, Profile } from '@/lib/types';
 
 
-function mapCellClass(passes: number, inPass: number): string {
-  if (passes >= 3) return 'bg-indigo';
-  if (passes === 2) return 'bg-indigo/70';
-  if (passes === 1) return 'bg-indigo/40';
-  if (inPass > 0) return 'bg-indigo/15 ring-1 ring-inset ring-indigo/50';
-  return 'bg-surface';
-}
 
 /** 내 필사(/me) — 로그인 필수 */
 export function ProgressView() {
@@ -65,7 +59,6 @@ export function ProfileProgress({ userId }: { userId: string }) {
 
   const version = summary?.versions.find(v => v.code === selected);
   const percent = version && version.totalVerses ? Math.floor((version.currentRoundVerses / version.totalVerses) * 1000) / 10 : 0;
-  const started = useMemo(() => books?.filter(b => b.doneForRound > 0 || b.passes > 0) ?? [], [books]);
 
   if (error) return <p className="mx-auto max-w-4xl px-4 py-16 text-seal">{errorText(error)}</p>;
   if (!profile) return <div className="mx-auto mt-10 h-72 max-w-4xl animate-pulse rounded-2xl bg-sheet px-4" />;
@@ -114,15 +107,13 @@ export function ProfileProgress({ userId }: { userId: string }) {
     );
   }
 
-  const hours = Math.floor(summary.totals.seconds / 3600);
-  const minutes = Math.floor((summary.totals.seconds % 3600) / 60);
   const fmt = (n: number) => n.toLocaleString(lang === 'en' ? 'en-US' : 'ko-KR');
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10">
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
       {header}
-      <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
-        <h2 className="text-xl font-bold">{profile.isMe ? t.progress.title : t.social.progressTitle}</h2>
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+        <h2 className="text-lg font-bold">{profile.isMe ? t.progress.title : t.social.progressTitle}</h2>
         {versions && <VersionSwitch versions={versions} selected={selected} onSelect={select} label={t.bible.version} />}
       </div>
 
@@ -136,39 +127,41 @@ export function ProfileProgress({ userId }: { userId: string }) {
       )}
 
       {version && (
-        <section className="mt-8 grid gap-8 border-b border-rule pb-10 md:grid-cols-[1.2fr_1fr]">
-          <div>
-            <p className="text-[34px] font-bold leading-tight tracking-[-0.03em]">
-              {version.completedRounds > 0 ? fill(t.progress.rounds, { n: version.completedRounds }) : t.progress.roundsZero}
-            </p>
-            <p className="mt-3 text-lg text-ink-soft">{fill(t.progress.roundProgress, { round: version.completedRounds + 1, percent })}</p>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface" aria-hidden>
-              <div className="h-full rounded-lg bg-indigo" style={{ width: `${percent}%` }} />
-            </div>
-            <p className="mt-2 text-sm text-ink-soft">{fill(t.progress.versesOf, { done: fmt(version.currentRoundVerses), total: fmt(version.totalVerses) })}</p>
-            {version.last && (
-              <Link href={`/${lang}/write/${version.code}/${version.last.book}/${version.last.chapter}`} className="mt-5 inline-block text-[15px] font-medium text-indigo underline-offset-4 hover:underline">
-                {fill(t.progress.last, { book: bookName(version.last.book, lang), chapter: version.last.chapter, verse: version.last.verse })}
-              </Link>
-            )}
+        <section className="mt-6">
+          <p className="text-[28px] font-bold leading-tight tracking-[-0.03em] sm:text-[32px]">
+            {version.completedRounds > 0 ? fill(t.progress.rounds, { n: version.completedRounds }) : t.progress.roundsZero}
+          </p>
+          <div className="mt-4 flex items-baseline justify-between text-sm text-ink-soft">
+            <span>{fill(t.progress.roundProgress, { round: version.completedRounds + 1, percent })}</span>
+            <span>{fill(t.progress.versesOf, { done: fmt(version.currentRoundVerses), total: fmt(version.totalVerses) })}</span>
           </div>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-5 self-start">
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface" aria-hidden>
+            <div className="h-full rounded-full bg-indigo" style={{ width: `${Math.max(percent, version.currentRoundVerses ? 0.5 : 0)}%` }} />
+          </div>
+          {version.last && profile.isMe && (
+            <Link href={`/${lang}/write/${version.code}/${version.last.book}/${version.last.chapter}`} className="mt-4 inline-block text-[15px] font-semibold text-indigo">
+              {fill(t.progress.last, { book: bookName(version.last.book, lang), chapter: version.last.chapter, verse: version.last.verse })} ›
+            </Link>
+          )}
+
+          <dl className="mt-6 grid grid-cols-3 divide-x divide-rule rounded-xl bg-sheet py-4 text-center">
             {[
-              [fill(t.progress.streak, { n: summary.streak.current }), fill(t.progress.longest, { n: summary.streak.longest })],
-              [fill(t.progress.today, { n: summary.today.verses }), fill(t.progress.totalVerses, { n: fmt(summary.totals.verses) })],
-              [fill(t.progress.totalTime, { h: hours, m: minutes }), fill(t.progress.totalChars, { n: fmt(summary.totals.chars) })],
-            ].map(([main, sub]) => (
-              <div key={main} className="col-span-2 flex items-baseline justify-between border-b border-rule pb-3 sm:col-span-1 sm:block sm:border-0 sm:pb-0">
-                <dt className="text-xl font-bold">{main}</dt>
-                <dd className="text-sm text-ink-soft">{sub}</dd>
+              [fill(t.progress.streakShort, { n: summary.streak.current }), t.progress.streakLabel],
+              [fmt(summary.today.verses), t.progress.todayLabel],
+              [fmt(summary.totals.verses), t.progress.totalLabel],
+            ].map(([value, label]) => (
+              <div key={label} className="px-2">
+                <dt className="sr-only">{label}</dt>
+                <dd className="text-[20px] font-bold tracking-tight">{value}</dd>
+                <dd className="mt-0.5 text-xs text-ink-soft">{label}</dd>
               </div>
             ))}
           </dl>
         </section>
       )}
 
-      <section className="mt-10">
-        <h2 className="text-xl font-bold">{t.progress.calendar}</h2>
+      <section className="mt-12">
+        <h2 className="text-lg font-bold">{t.progress.calendar}</h2>
         <div className="mt-2">
           <ContributionCalendar days={days} />
         </div>
@@ -176,46 +169,12 @@ export function ProfileProgress({ userId }: { userId: string }) {
 
       {books && (
         <section className="mt-12">
-          <h2 className="text-xl font-bold">{t.progress.map}</h2>
-          <p className="mt-1 text-sm text-ink-soft">{t.progress.mapHint}</p>
-          <div className="mt-4 space-y-1.5">
-            {books.map(book => (
-              <div key={book.book} className="flex items-start gap-3">
-                <span className="w-24 shrink-0 truncate pt-px text-xs text-ink-soft sm:w-28">{bookName(book.book, lang)}</span>
-                <div className="flex flex-1 flex-wrap gap-[3px]">
-                  {book.chapters.map(c => (
-                    <Link
-                      key={c.chapter}
-                      href={`/${lang}/write/${selected}/${book.book}/${c.chapter}`}
-                      title={`${bookName(book.book, lang)} ${c.chapter}${c.passes ? ` (${fill(t.write.count, { n: c.passes })})` : ''}`}
-                      aria-label={`${bookName(book.book, lang)} ${c.chapter}`}
-                      className={`size-3.5 rounded-[3px] hover:ring-2 hover:ring-indigo ${mapCellClass(c.passes, c.inPass)}`}
-                    />
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-
-      {started.length > 0 && (
-        <section className="mt-12">
-          <h2 className="text-xl font-bold">{t.progress.books}</h2>
-          <ul className="mt-3 divide-y divide-rule border-y border-rule">
-            {started.map(book => (
-              <li key={book.book} className="flex items-center gap-4 py-3">
-                <span className="w-32 shrink-0 ">{bookName(book.book, lang)}</span>
-                <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-surface" aria-hidden>
-                  <span className="absolute inset-y-0 left-0 rounded-lg bg-indigo" style={{ width: `${(book.doneForRound / book.verseCount) * 100}%` }} />
-                </span>
-                <span className="w-36 shrink-0 text-right text-sm text-ink-soft">
-                  {fill(t.progress.completedChapters, { done: book.completedChapters, total: book.chapters.length })}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <h2 className="text-lg font-bold">{t.progress.map}</h2>
+          <p className="mb-4 mt-1 text-sm text-ink-soft">{t.progress.mapHint}</p>
+          <BookGrid
+            compact
+            books={books.map(book => ({ book: book.book, chapterCount: book.chapters.length, ratio: book.doneForRound / book.verseCount, passes: book.passes }))}
+          />
         </section>
       )}
     </div>

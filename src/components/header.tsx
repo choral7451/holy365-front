@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth-context';
 import { api, type User } from '@/lib/api';
 import type { Locale } from '@/lib/i18n';
 import { useHydrated } from '@/lib/use-hydrated';
+import { Avatar } from '@/components/user-row';
 
 function saveLocaleCookie(locale: Locale) {
   document.cookie = `holy365_locale=${locale}; path=/; max-age=31536000; samesite=lax`;
@@ -26,9 +27,8 @@ function useLocaleSwitch() {
 
 export function Header() {
   const { lang, t } = useI18n();
-  const { user, loading, signOut } = useAuth();
+  const { user, loading } = useAuth();
   const pathname = usePathname();
-  const router = useRouter();
   const switchTo = useLocaleSwitch();
   const ready = useHydrated() && !loading;
 
@@ -58,14 +58,9 @@ export function Header() {
           </button>
           {ready &&
             (user ? (
-              <div className="hidden items-center gap-4 sm:flex">
-                <Link href={`/${lang}/settings`} className="text-ink-soft hover:text-ink">
-                  {user.name}
-                </Link>
-                <button onClick={() => signOut().then(() => router.push(`/${lang}`))} className="text-ink-soft hover:text-ink">
-                  {t.nav.logout}
-                </button>
-              </div>
+              <Link href={`/${lang}/me`} aria-label={t.nav.progress} className="hidden rounded-full sm:block">
+                <Avatar name={user.name} url={user.iconImageUrl} size={34} />
+              </Link>
             ) : (
               <Link href={`/${lang}/login`} className="rounded-md border border-indigo px-4 py-1.5 font-medium text-indigo hover:bg-indigo-soft">
                 {t.nav.login}
