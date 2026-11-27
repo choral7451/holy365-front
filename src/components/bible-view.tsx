@@ -126,12 +126,6 @@ export function BibleView() {
         {versions && <VersionSwitch versions={versions} selected={selected} onSelect={select} label={t.bible.version} />}
       </div>
 
-      {user && last && (
-        <Link href={`/${lang}/write/${selected}/${last.book}/${last.chapter}`} className="mt-6 flex items-center justify-between rounded-xl bg-indigo px-5 py-4 text-white hover:brightness-95">
-          <span className="font-semibold">{fill(t.bible.resume, { book: bookName(last.book, lang), chapter: last.chapter })}</span>
-          <span aria-hidden>›</span>
-        </Link>
-      )}
       {!loading && !user && (
         <p className="mt-4 text-[15px] text-ink-soft">
           <Link href={`/${lang}/login?next=/${lang}/bible`} className="font-semibold text-indigo">
@@ -145,6 +139,12 @@ export function BibleView() {
         <div className="mt-6">
           <BibleSearch version={selected} onActiveChange={setSearching} onSwitchVersion={code => versions?.some(v => v.code === code) && select(code)} />
         </div>
+      )}
+      {!searching && user && last && (
+        <Link href={`/${lang}/write/${selected}/${last.book}/${last.chapter}`} className="mt-4 flex items-center justify-between rounded-xl bg-indigo px-5 py-4 text-white hover:brightness-95">
+          <span className="font-semibold">{fill(t.bible.resume, { book: bookName(last.book, lang), chapter: last.chapter })}</span>
+          <span aria-hidden>›</span>
+        </Link>
       )}
 
       {searching ? null : books ? (

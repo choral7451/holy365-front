@@ -9,7 +9,7 @@ import { useErrorText, useI18n } from '@/lib/i18n-context';
 import { useRequireAuth } from '@/lib/use-require-auth';
 import { FollowButton } from '@/components/follow-button';
 import { Avatar } from '@/components/user-row';
-import { useVersions } from '@/lib/use-versions';
+import { defaultVersionCode, useVersions } from '@/lib/use-versions';
 import { bookName } from '@/lib/books';
 import { fill } from '@/lib/i18n';
 import { VersionSwitch } from '@/components/version-switch';
@@ -127,7 +127,7 @@ export function ProfileProgress({ userId }: { userId: string }) {
       {summary.totals.verses === 0 && profile.isMe && (
         <div className="mt-8 rounded-xl border border-rule p-6">
           <p>{t.progress.empty}</p>
-          <Link href={`/${lang}/write/${selected ?? 'NKRV'}/1/1`} className="mt-4 inline-block rounded-lg bg-indigo px-5 py-2.5 font-semibold text-white">
+          <Link href={`/${lang}/write/${selected ?? defaultVersionCode(lang)}/1/1`} className="mt-4 inline-block rounded-lg bg-indigo px-5 py-2.5 font-semibold text-white">
             {t.home.start}
           </Link>
         </div>

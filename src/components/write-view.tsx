@@ -8,7 +8,6 @@ import { useAuth } from '@/lib/auth-context';
 import { useErrorText, useI18n } from '@/lib/i18n-context';
 import { BOOK_CHAPTERS, bookName } from '@/lib/books';
 import { fill } from '@/lib/i18n';
-import { rememberVersion } from '@/lib/use-versions';
 import { TypingBox } from '@/components/typing-box';
 import { Seal } from '@/components/seal';
 import type { ChapterState } from '@/lib/types';
@@ -42,7 +41,6 @@ export function WriteView({ version, book, chapter }: { version: string; book: n
   const currentRef = useRef<HTMLLIElement>(null);
 
   useEffect(() => {
-    rememberVersion(version);
     publicApi<{ verses: Verse[] }>('GET', `/bible/versions/${version}/books/${book}/chapters/${chapter}`)
       .then(r => setVerses(r.verses))
       .catch(setLoadError);
