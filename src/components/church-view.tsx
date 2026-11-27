@@ -26,14 +26,14 @@ export function ChurchView({ churchId }: { churchId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [churchId]);
 
-  if (error) return <p className="mx-auto max-w-3xl px-4 py-16 text-seal">{errorText(error)}</p>;
-  if (!data) return <div className="mx-auto mt-10 h-72 max-w-3xl animate-pulse rounded-2xl bg-sheet" />;
+  if (error) return <p className="mx-auto max-w-5xl px-4 sm:px-6 py-16 text-seal">{errorText(error)}</p>;
+  if (!data) return <div className="mx-auto mt-10 h-72 max-w-5xl animate-pulse rounded-2xl bg-sheet" />;
 
   const isMine = user?.church?.id === data.church.id;
   const fmt = (n: number) => n.toLocaleString(lang === 'en' ? 'en-US' : 'ko-KR');
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
+    <div className="mx-auto max-w-5xl px-4 sm:px-6 py-10">
       <section className="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-7">
         <div>
           <h1 className="text-[28px] font-bold tracking-tight">{data.church.name}</h1>

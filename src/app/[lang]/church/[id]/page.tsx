@@ -8,7 +8,7 @@ async function ChurchRoute({ params }: { params: PageProps<'/[lang]/church/[id]'
 
 export default function ChurchPage({ params }: PageProps<'/[lang]/church/[id]'>) {
   return (
-    <Suspense fallback={<div className="mx-auto mt-10 h-72 max-w-3xl animate-pulse rounded-2xl bg-sheet" />}>
+    <Suspense fallback={<div className="mx-auto mt-10 h-72 max-w-5xl animate-pulse rounded-2xl bg-sheet" />}>
       <ChurchRoute params={params} />
     </Suspense>
   );

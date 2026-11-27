@@ -22,7 +22,7 @@ import type { BookProgress, Profile } from '@/lib/types';
 /** 내 필사(/me) — 로그인 필수 */
 export function ProgressView() {
   const { user } = useRequireAuth();
-  if (!user) return <div className="mx-auto mt-10 h-72 max-w-4xl animate-pulse rounded-2xl bg-sheet px-4" />;
+  if (!user) return <div className="mx-auto mt-10 h-72 max-w-5xl animate-pulse rounded-2xl bg-sheet px-4 sm:px-6" />;
   return <ProfileProgress userId={user.id} />;
 }
 
@@ -62,8 +62,8 @@ export function ProfileProgress({ userId }: { userId: string }) {
   const version = summary?.versions.find(v => v.code === selected);
   const percent = version && version.totalVerses ? Math.floor((version.currentRoundVerses / version.totalVerses) * 1000) / 10 : 0;
 
-  if (error) return <p className="mx-auto max-w-4xl px-4 py-16 text-seal">{errorText(error)}</p>;
-  if (!profile) return <div className="mx-auto mt-10 h-72 max-w-4xl animate-pulse rounded-2xl bg-sheet px-4" />;
+  if (error) return <p className="mx-auto max-w-5xl px-4 sm:px-6 py-16 text-seal">{errorText(error)}</p>;
+  if (!profile) return <div className="mx-auto mt-10 h-72 max-w-5xl animate-pulse rounded-2xl bg-sheet px-4 sm:px-6" />;
 
   const header = (
     <section className="flex flex-wrap items-center gap-4 border-b border-rule pb-7">
@@ -107,7 +107,7 @@ export function ProfileProgress({ userId }: { userId: string }) {
 
   if (!profile.visible || !summary) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-10">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 py-10">
         {header}
         <p className="py-16 text-center text-ink-soft">{t.social.privateProfile}</p>
       </div>
@@ -117,7 +117,7 @@ export function ProfileProgress({ userId }: { userId: string }) {
   const fmt = (n: number) => n.toLocaleString(lang === 'en' ? 'en-US' : 'ko-KR');
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
+    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
       {header}
       <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-lg font-bold">{profile.isMe ? t.progress.title : t.social.progressTitle}</h2>

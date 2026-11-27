@@ -22,7 +22,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-const inputClass = 'mt-1.5 block h-12 w-full rounded-xl border border-rule bg-sheet px-4 text-[16px] focus:outline-none';
+const inputClass = 'mt-1.5 block h-12 w-full max-w-md rounded-xl border border-rule bg-sheet px-4 text-[16px] focus:outline-none';
 
 export function SettingsView() {
   const { lang, t } = useI18n();
@@ -77,7 +77,7 @@ export function SettingsView() {
   };
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-8 sm:py-10">
+    <div className="mx-auto max-w-5xl px-4 sm:px-6 py-8 sm:py-10">
       <h1 className="text-[28px] font-bold tracking-tight">{t.settings.title}</h1>
 
       <Section title={t.settings.profile}>

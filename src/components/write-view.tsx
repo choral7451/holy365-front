@@ -97,13 +97,13 @@ export function WriteView({ version, book, chapter }: { version: string; book: n
   const next = neighbour(book, chapter, 1);
   const href = (target: { book: number; chapter: number }) => `/${lang}/write/${version}/${target.book}/${target.chapter}`;
 
-  if (loadError) return <p className="mx-auto max-w-2xl px-4 py-16 text-seal">{errorText(loadError)}</p>;
+  if (loadError) return <p className="mx-auto max-w-5xl px-4 sm:px-6 py-16 text-seal">{errorText(loadError)}</p>;
 
   const doneCount = verses ? verses.filter(v => isDone(v.verse)).length : 0;
 
   return (
-    <div className="mx-auto max-w-2xl px-4 pb-24 pt-8">
-      <div className="sticky top-16 z-10 -mx-4 border-b border-rule bg-paper px-4 py-3">
+    <div className="mx-auto max-w-5xl px-4 sm:px-6 pb-24 pt-8">
+      <div className="sticky top-16 z-10 -mx-4 border-b border-rule bg-paper px-4 py-3 sm:-mx-6 sm:px-6">
         <div className="flex items-baseline justify-between gap-3">
           <h1 className="text-2xl font-bold">
             <Link href={`/${lang}/bible`} className="hover:text-indigo">

@@ -106,8 +106,8 @@ export function BibleView() {
     api<Summary>('GET', '/progress/summary').then(setSummary).catch(() => setSummary(null));
   }, [selected, user]);
 
-  if (error) return <p className="mx-auto max-w-4xl px-4 py-16 text-seal">{errorText(error)}</p>;
-  if (versions && versions.length === 0) return <p className="mx-auto max-w-4xl px-4 py-16 text-ink-soft">{t.bible.noVersions}</p>;
+  if (error) return <p className="mx-auto max-w-5xl px-4 sm:px-6 py-16 text-seal">{errorText(error)}</p>;
+  if (versions && versions.length === 0) return <p className="mx-auto max-w-5xl px-4 sm:px-6 py-16 text-ink-soft">{t.bible.noVersions}</p>;
 
   const last = summary?.versions.find(v => v.code === selected)?.last;
   const progressOf = (book: number) => (user ? progress?.find(item => item.book === book) : undefined);
@@ -120,7 +120,7 @@ export function BibleView() {
   const openRow = books?.find(row => row.book === open);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
+    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-[28px] font-bold tracking-tight">{t.bible.title}</h1>
         {versions && <VersionSwitch versions={versions} selected={selected} onSelect={select} label={t.bible.version} />}

@@ -11,6 +11,7 @@ import { dailyVerseRef } from '@/lib/daily-verse';
 import { useHydrated } from '@/lib/use-hydrated';
 import type { Summary } from '@/lib/types';
 import { Avatar } from '@/components/user-row';
+import { HomeBanner } from '@/components/home-banner';
 
 type Period = 'day' | 'week' | 'month';
 
@@ -150,9 +151,12 @@ export function HomeView() {
   const resumeHref = last?.last ? `/${lang}/write/${last.code}/${last.last.book}/${last.last.chapter}` : `/${lang}/bible`;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 sm:px-6">
+    <div className="mx-auto max-w-5xl px-4 sm:px-6">
+      <div className="pt-5 sm:pt-6">
+        <HomeBanner />
+      </div>
       {user ? (
-        <section className="flex flex-wrap items-center gap-4 pb-8 pt-8 sm:pt-12">
+        <section className="flex flex-wrap items-center gap-4 pb-8 pt-7">
           <Avatar name={user.name} url={user.iconImageUrl} size={52} />
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-[22px] font-bold tracking-tight">{fill(t.home.greeting, { name: user.name })}</h1>
@@ -165,7 +169,7 @@ export function HomeView() {
           </Link>
         </section>
       ) : (
-        <section className="pb-10 pt-10 sm:pt-16">
+        <section className="pb-10 pt-8 sm:pt-10">
           <h1 className="max-w-xl text-[30px] font-bold leading-[1.35] tracking-[-0.03em] break-keep sm:text-[38px]">{t.home.title}</h1>
           <p className="mt-3 max-w-lg text-[16px] leading-[1.7] text-ink-soft break-keep">{t.home.lead}</p>
           <div className="mt-7 flex flex-wrap gap-2.5">

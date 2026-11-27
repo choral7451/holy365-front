@@ -27,7 +27,7 @@ async function WriteRoute({ params }: { params: Props['params'] }) {
 
 export default function WritePage({ params }: Props) {
   return (
-    <Suspense fallback={<div className="mx-auto mt-10 h-72 max-w-2xl animate-pulse rounded-2xl bg-sheet" />}>
+    <Suspense fallback={<div className="mx-auto mt-10 h-72 max-w-5xl animate-pulse rounded-2xl bg-sheet" />}>
       <WriteRoute params={params} />
     </Suspense>
   );

@@ -41,7 +41,7 @@ export function FriendsView() {
   const showResults = query.trim().length > 0;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
+    <div className="mx-auto max-w-5xl px-4 sm:px-6 py-10">
       <h1 className="text-[28px] font-bold tracking-tight">{t.social.friendsTitle}</h1>
 
       <input

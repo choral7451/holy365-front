@@ -8,7 +8,7 @@ async function ProfileRoute({ params }: { params: PageProps<'/[lang]/u/[id]'>['p
 
 export default function ProfilePage({ params }: PageProps<'/[lang]/u/[id]'>) {
   return (
-    <Suspense fallback={<div className="mx-auto mt-10 h-72 max-w-4xl animate-pulse rounded-2xl bg-sheet" />}>
+    <Suspense fallback={<div className="mx-auto mt-10 h-72 max-w-5xl animate-pulse rounded-2xl bg-sheet" />}>
       <ProfileRoute params={params} />
     </Suspense>
   );

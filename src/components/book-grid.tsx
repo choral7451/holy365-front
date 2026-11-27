@@ -17,7 +17,7 @@ export function BookGrid({ books, onSelect, compact = false }: { books: BookTile
   const { lang, t } = useI18n();
 
   return (
-    <ul className={`grid gap-2 ${compact ? 'grid-cols-3 sm:grid-cols-6' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'}`}>
+    <ul className={`grid gap-2 ${compact ? 'grid-cols-3 sm:grid-cols-6 lg:grid-cols-8' : 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-5'}`}>
       {books.map(tile => {
         const done = tile.passes > 0;
         const status = done ? fill(t.bible.passes, { n: tile.passes }) : tile.ratio > 0 ? `${Math.max(1, Math.floor(tile.ratio * 100))}%` : fill(t.bible.chapters, { n: tile.chapterCount });
