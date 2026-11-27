@@ -101,9 +101,9 @@ export function WriteView({ version, book, chapter }: { version: string; book: n
 
   return (
     <div className="mx-auto max-w-2xl px-4 pb-24 pt-8">
-      <div className="sticky top-14 z-10 -mx-4 border-b border-rule bg-paper/95 px-4 py-3 backdrop-blur">
+      <div className="sticky top-16 z-10 -mx-4 border-b border-rule bg-paper px-4 py-3">
         <div className="flex items-baseline justify-between gap-3">
-          <h1 className="font-serif text-2xl font-bold">
+          <h1 className="text-2xl font-bold">
             <Link href={`/${lang}/bible`} className="hover:text-indigo">
               {title}
             </Link>
@@ -112,19 +112,19 @@ export function WriteView({ version, book, chapter }: { version: string; book: n
           {verses && user && <span className="shrink-0 text-sm text-ink-soft">{fill(t.write.verseProgress, { done: doneCount, total: verses.length })}</span>}
         </div>
         {verses && user && (
-          <div className="mt-2 h-1 overflow-hidden rounded-full bg-rule" aria-hidden>
-            <div className="h-full rounded-full bg-indigo transition-[width] duration-300" style={{ width: `${(doneCount / verses.length) * 100}%` }} />
+          <div className="mt-2 h-1 overflow-hidden rounded-full bg-surface" aria-hidden>
+            <div className="h-full rounded-lg bg-indigo transition-[width] duration-300" style={{ width: `${(doneCount / verses.length) * 100}%` }} />
           </div>
         )}
         {user && state && <p className="mt-2 text-sm text-ink-soft">{passes > 0 ? fill(t.write.passes, { n: passes }) : t.write.noPasses}</p>}
       </div>
 
       {!loading && !user && (
-        <div className="mt-6 rounded-xl border border-rule bg-sheet p-5">
+        <div className="mt-6 rounded-xl border border-rule p-5">
           <p className="text-ink">{t.write.loginRequired}</p>
           <Link
             href={`/${lang}/login?next=${encodeURIComponent(`/${lang}/write/${version}/${book}/${chapter}`)}`}
-            className="mt-3 inline-block rounded-full bg-indigo px-4 py-2 text-sm font-medium text-sheet"
+            className="mt-3 inline-block rounded-lg bg-indigo px-4 py-2 text-sm font-semibold text-white"
           >
             {t.nav.login}
           </Link>
@@ -132,13 +132,13 @@ export function WriteView({ version, book, chapter }: { version: string; book: n
       )}
 
       {completed !== null && (
-        <div className="mt-8 flex flex-col items-center rounded-2xl border border-rule bg-sheet px-6 py-10 text-center" role="status">
-          <Seal n={completed} label={lang === 'zh' ? '遍' : '회'} />
-          <h2 className="mt-6 font-serif text-2xl font-bold">{fill(t.write.complete, { n: completed })}</h2>
+        <div className="mt-8 flex flex-col items-center rounded-2xl border border-rule px-6 py-10 text-center" role="status">
+          <Seal n={completed} label={lang === 'en' ? (completed === 1 ? 'pass' : 'passes') : '회'} />
+          <h2 className="mt-6 text-2xl font-bold">{fill(t.write.complete, { n: completed })}</h2>
           <p className="mt-2 text-ink-soft">{fill(t.write.completeLead, { book: bookName(book, lang), chapter })}</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             {next && (
-              <Link href={href(next)} className="rounded-full bg-indigo px-5 py-2.5 font-medium text-sheet">
+              <Link href={href(next)} className="rounded-lg bg-indigo px-5 py-2.5 font-semibold text-white">
                 {t.write.next}
               </Link>
             )}
@@ -147,7 +147,7 @@ export function WriteView({ version, book, chapter }: { version: string; book: n
                 setCompleted(null);
                 setCurrent(verses?.[0]?.verse ?? null);
               }}
-              className="rounded-full border border-ink/20 px-5 py-2.5 font-medium"
+              className="rounded-lg bg-surface px-5 py-2.5 font-medium"
             >
               {t.write.again}
             </button>
@@ -169,7 +169,7 @@ export function WriteView({ version, book, chapter }: { version: string; book: n
             const done = isDone(v.verse);
             if (active) {
               return (
-                <li key={v.verse} ref={currentRef} className="-mx-4 my-4 scroll-mt-48 rounded-2xl border border-indigo/30 bg-sheet px-4 py-5 sm:-mx-6 sm:px-6">
+                <li key={v.verse} ref={currentRef} className="-mx-4 my-4 scroll-mt-48 rounded-2xl border border-indigo bg-paper px-4 py-5 sm:-mx-6 sm:px-6">
                   <div className="mb-2 flex items-center gap-2 text-sm text-indigo">
                     <span className="font-semibold">{v.verse}</span>
                     {count > 0 && <span className="text-ink-soft">{fill(t.write.count, { n: count })}</span>}
@@ -185,7 +185,7 @@ export function WriteView({ version, book, chapter }: { version: string; book: n
                     setCompleted(null);
                     setCurrent(v.verse);
                   }}
-                  className={`flex w-full gap-3 rounded-lg px-2 py-2 text-left font-serif text-[17px] leading-[1.85] break-keep hover:bg-sheet ${done ? 'text-ink' : 'text-ink-soft/80'}`}
+                  className={`flex w-full gap-3 rounded-lg px-2 py-2 text-left text-[16px] leading-[1.8] break-keep hover:bg-sheet ${done ? 'text-ink' : 'text-ink-soft/80'}`}
                 >
                   <span className={`w-7 shrink-0 pt-0.5 text-right font-sans text-xs ${done ? 'text-indigo font-semibold' : 'text-mist'}`}>{v.verse}</span>
                   <span className="flex-1">{v.text}</span>

@@ -21,9 +21,9 @@ const WEEKS = 26;
 function mapCellClass(passes: number, inPass: number): string {
   if (passes >= 3) return 'bg-indigo';
   if (passes === 2) return 'bg-indigo/70';
-  if (passes === 1) return 'bg-indigo/45';
+  if (passes === 1) return 'bg-indigo/40';
   if (inPass > 0) return 'bg-indigo/15 ring-1 ring-inset ring-indigo/50';
-  return 'bg-rule';
+  return 'bg-surface';
 }
 
 function kstToday(): string {
@@ -50,7 +50,7 @@ function Calendar({ days, label }: { days: Day[]; label: (day: string, verses: n
           if (day > today) return <span key={day} className="size-3" />;
           const verses = byDay.get(day) ?? 0;
           const level = verses === 0 ? 0 : Math.ceil((verses / max) * 4);
-          const cls = ['bg-rule', 'bg-indigo/30', 'bg-indigo/55', 'bg-indigo/80', 'bg-indigo'][level];
+          const cls = ['bg-surface', 'bg-indigo/30', 'bg-indigo/55', 'bg-indigo/80', 'bg-indigo'][level];
           return <span key={day} title={label(day, verses)} className={`size-3 rounded-[3px] ${cls}`} />;
         })}
       </div>
@@ -88,19 +88,19 @@ export function ProgressView() {
 
   const hours = Math.floor(summary.totals.seconds / 3600);
   const minutes = Math.floor((summary.totals.seconds % 3600) / 60);
-  const fmt = (n: number) => n.toLocaleString(lang === 'zh' ? 'zh-CN' : 'ko-KR');
+  const fmt = (n: number) => n.toLocaleString(lang === 'en' ? 'en-US' : 'ko-KR');
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-serif text-3xl font-bold">{t.progress.title}</h1>
+        <h1 className="text-3xl font-bold">{t.progress.title}</h1>
         {versions && <VersionSwitch versions={versions} selected={selected} onSelect={select} label={t.bible.version} />}
       </div>
 
       {summary.totals.verses === 0 && (
-        <div className="mt-8 rounded-xl border border-rule bg-sheet p-6">
+        <div className="mt-8 rounded-xl border border-rule p-6">
           <p>{t.progress.empty}</p>
-          <Link href={`/${lang}/write/${selected ?? 'NKRV'}/1/1`} className="mt-4 inline-block rounded-full bg-indigo px-5 py-2.5 font-medium text-sheet">
+          <Link href={`/${lang}/write/${selected ?? 'NKRV'}/1/1`} className="mt-4 inline-block rounded-lg bg-indigo px-5 py-2.5 font-semibold text-white">
             {t.home.start}
           </Link>
         </div>
@@ -109,12 +109,12 @@ export function ProgressView() {
       {version && (
         <section className="mt-8 grid gap-8 border-b border-rule pb-10 md:grid-cols-[1.2fr_1fr]">
           <div>
-            <p className="font-serif text-[2.6rem] font-bold leading-tight">
+            <p className="text-[34px] font-bold leading-tight tracking-[-0.03em]">
               {version.completedRounds > 0 ? fill(t.progress.rounds, { n: version.completedRounds }) : t.progress.roundsZero}
             </p>
             <p className="mt-3 text-lg text-ink-soft">{fill(t.progress.roundProgress, { round: version.completedRounds + 1, percent })}</p>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-rule" aria-hidden>
-              <div className="h-full rounded-full bg-indigo" style={{ width: `${percent}%` }} />
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface" aria-hidden>
+              <div className="h-full rounded-lg bg-indigo" style={{ width: `${percent}%` }} />
             </div>
             <p className="mt-2 text-sm text-ink-soft">{fill(t.progress.versesOf, { done: fmt(version.currentRoundVerses), total: fmt(version.totalVerses) })}</p>
             {version.last && (
@@ -130,7 +130,7 @@ export function ProgressView() {
               [fill(t.progress.totalTime, { h: hours, m: minutes }), fill(t.progress.totalChars, { n: fmt(summary.totals.chars) })],
             ].map(([main, sub]) => (
               <div key={main} className="col-span-2 flex items-baseline justify-between border-b border-rule pb-3 sm:col-span-1 sm:block sm:border-0 sm:pb-0">
-                <dt className="font-serif text-xl font-bold">{main}</dt>
+                <dt className="text-xl font-bold">{main}</dt>
                 <dd className="text-sm text-ink-soft">{sub}</dd>
               </div>
             ))}
@@ -140,7 +140,7 @@ export function ProgressView() {
 
       {books && (
         <section className="mt-10">
-          <h2 className="font-serif text-xl font-bold">{t.progress.map}</h2>
+          <h2 className="text-xl font-bold">{t.progress.map}</h2>
           <p className="mt-1 text-sm text-ink-soft">{t.progress.mapHint}</p>
           <div className="mt-4 space-y-1.5">
             {books.map(book => (
@@ -164,21 +164,21 @@ export function ProgressView() {
       )}
 
       <section className="mt-12">
-        <h2 className="font-serif text-xl font-bold">{t.progress.calendar}</h2>
+        <h2 className="text-xl font-bold">{t.progress.calendar}</h2>
         <div className="mt-4">
-          <Calendar days={days} label={(day, verses) => `${day}: ${fill(t.progress.today, { n: verses }).replace(/^\S+\s/, '')}`} />
+          <Calendar days={days} label={(day, verses) => fill(t.progress.dayVerses, { day, n: verses })} />
         </div>
       </section>
 
       {started.length > 0 && (
         <section className="mt-12">
-          <h2 className="font-serif text-xl font-bold">{t.progress.books}</h2>
+          <h2 className="text-xl font-bold">{t.progress.books}</h2>
           <ul className="mt-3 divide-y divide-rule border-y border-rule">
             {started.map(book => (
               <li key={book.book} className="flex items-center gap-4 py-3">
-                <span className="w-32 shrink-0 font-serif">{bookName(book.book, lang)}</span>
-                <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-rule" aria-hidden>
-                  <span className="absolute inset-y-0 left-0 rounded-full bg-indigo" style={{ width: `${(book.doneForRound / book.verseCount) * 100}%` }} />
+                <span className="w-32 shrink-0 ">{bookName(book.book, lang)}</span>
+                <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-surface" aria-hidden>
+                  <span className="absolute inset-y-0 left-0 rounded-lg bg-indigo" style={{ width: `${(book.doneForRound / book.verseCount) * 100}%` }} />
                 </span>
                 <span className="w-36 shrink-0 text-right text-sm text-ink-soft">
                   {fill(t.progress.completedChapters, { done: book.completedChapters, total: book.chapters.length })}

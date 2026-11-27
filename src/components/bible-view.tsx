@@ -18,11 +18,11 @@ interface BookRow {
 
 /** 장 칸의 색 — 완주 횟수가 많을수록 진하게, 쓰는 중이면 테두리만 */
 export function chapterCellClass(passes: number, inPass: number): string {
-  if (passes >= 3) return 'bg-indigo text-sheet';
-  if (passes === 2) return 'bg-indigo/70 text-sheet';
-  if (passes === 1) return 'bg-indigo/35 text-ink';
-  if (inPass > 0) return 'bg-sheet text-ink ring-1 ring-inset ring-indigo/60';
-  return 'bg-sheet text-ink-soft ring-1 ring-inset ring-rule';
+  if (passes >= 3) return 'bg-indigo text-white font-semibold';
+  if (passes === 2) return 'bg-indigo/75 text-white font-semibold';
+  if (passes === 1) return 'bg-indigo-soft text-indigo font-semibold';
+  if (inPass > 0) return 'bg-paper text-indigo ring-1 ring-inset ring-indigo';
+  return 'bg-surface text-ink';
 }
 
 export function BibleView() {
@@ -57,7 +57,7 @@ export function BibleView() {
 
   const section = (title: string, rows: BookRow[]) => (
     <section className="mt-10">
-      <h2 className="font-serif text-xl font-bold">{title}</h2>
+      <h2 className="text-xl font-bold">{title}</h2>
       <ul className="mt-3 divide-y divide-rule border-y border-rule">
         {rows.map(row => {
           const p = progressOf(row.book);
@@ -66,11 +66,11 @@ export function BibleView() {
           const isOpen = open === row.book;
           return (
             <li key={row.book}>
-              <button onClick={() => setOpen(isOpen ? null : row.book)} aria-expanded={isOpen} className="flex w-full items-center gap-4 py-3.5 text-left hover:bg-sheet/70">
-                <span className="w-32 shrink-0 font-serif text-[17px] sm:w-40">{bookName(row.book, lang)}</span>
+              <button onClick={() => setOpen(isOpen ? null : row.book)} aria-expanded={isOpen} className="flex w-full items-center gap-4 py-3.5 text-left hover:bg-sheet">
+                <span className="w-32 shrink-0 text-[16px] font-medium sm:w-40">{bookName(row.book, lang)}</span>
                 <span className="hidden w-14 shrink-0 text-sm text-ink-soft sm:block">{fill(t.bible.chapters, { n: row.verseCounts.length })}</span>
-                <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-rule" aria-hidden>
-                  <span className="absolute inset-y-0 left-0 rounded-full bg-indigo" style={{ width: `${Math.round(ratio * 100)}%` }} />
+                <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-surface" aria-hidden>
+                  <span className="absolute inset-y-0 left-0 rounded-lg bg-indigo" style={{ width: `${Math.round(ratio * 100)}%` }} />
                 </span>
                 <span className="w-20 shrink-0 text-right text-sm text-ink-soft">{p && p.passes > 0 ? fill(t.bible.passes, { n: p.passes }) : ratio > 0 ? `${Math.floor(ratio * 100)}%` : ''}</span>
               </button>
@@ -84,7 +84,7 @@ export function BibleView() {
                         key={chapter}
                         href={`/${lang}/write/${selected}/${row.book}/${chapter}`}
                         title={cp?.passes ? fill(t.write.count, { n: cp.passes }) : undefined}
-                        className={`flex h-11 items-center justify-center rounded-md text-sm hover:ring-2 hover:ring-indigo ${chapterCellClass(cp?.passes ?? 0, cp?.inPass ?? 0)}`}
+                        className={`flex h-11 items-center justify-center rounded-lg text-sm hover:ring-2 hover:ring-indigo ${chapterCellClass(cp?.passes ?? 0, cp?.inPass ?? 0)}`}
                       >
                         {chapter}
                       </Link>
@@ -102,12 +102,12 @@ export function BibleView() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-serif text-3xl font-bold">{t.bible.title}</h1>
+        <h1 className="text-3xl font-bold">{t.bible.title}</h1>
         {versions && <VersionSwitch versions={versions} selected={selected} onSelect={select} label={t.bible.version} />}
       </div>
 
       {user && last && (
-        <Link href={`/${lang}/write/${selected}/${last.book}/${last.chapter}`} className="mt-6 flex items-center justify-between rounded-xl bg-indigo px-5 py-4 text-sheet hover:opacity-95">
+        <Link href={`/${lang}/write/${selected}/${last.book}/${last.chapter}`} className="mt-6 flex items-center justify-between rounded-xl bg-indigo-soft px-5 py-4 text-indigo hover:brightness-95">
           <span className="font-medium">{fill(t.bible.resume, { book: bookName(last.book, lang), chapter: last.chapter })}</span>
           {versionSummary && (
             <span className="text-sm opacity-80">

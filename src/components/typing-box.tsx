@@ -58,13 +58,13 @@ export function TypingBox({ text, onComplete, disabled, autoFocus = true, size =
     <div>
       <p
         aria-hidden
-        className={`font-serif break-keep ${big ? 'text-[1.6rem] leading-[1.9] sm:text-[1.85rem]' : 'text-xl leading-[1.85]'}`}
+        className={`break-keep ${big ? 'text-[22px] font-medium leading-[1.8] tracking-[-0.02em] sm:text-[26px]' : 'text-lg font-medium leading-[1.8]'}`}
         onClick={() => inputRef.current?.focus()}
       >
         {chars.map((char, index) => {
           const state = states[index];
           const cls =
-            state === 'correct' ? 'text-ink' : state === 'wrong' ? 'text-seal bg-wrong-bg rounded-[2px]' : state === 'pending' ? 'text-ink-soft' : 'text-mist';
+            state === 'correct' ? 'text-ink' : state === 'wrong' ? 'text-seal bg-wrong-bg rounded-[3px]' : state === 'pending' ? 'text-ink-soft' : 'text-mist';
           return (
             <span key={index} className={cls}>
               {char}
@@ -101,8 +101,8 @@ export function TypingBox({ text, onComplete, disabled, autoFocus = true, size =
           setNotice(t.write.pasteBlocked);
         }}
         onDrop={event => event.preventDefault()}
-        className={`mt-4 block w-full resize-none rounded-lg border bg-sheet px-4 py-3 font-serif text-ink placeholder:text-mist focus:outline-none focus:ring-2 focus:ring-indigo/40 ${
-          big ? 'text-xl leading-relaxed' : 'text-lg leading-relaxed'
+        className={`mt-4 block w-full resize-none rounded-xl border bg-sheet px-4 py-3.5 text-ink placeholder:text-mist focus:outline-none focus:border-indigo focus:bg-paper ${
+          big ? 'text-[18px] leading-relaxed' : 'text-[17px] leading-relaxed'
         } ${hasWrong ? 'border-seal/60' : 'border-rule'}`}
       />
       <p className="mt-2 min-h-5 text-sm text-ink-soft" role="status" aria-live="polite">

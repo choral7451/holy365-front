@@ -1,37 +1,40 @@
 @import "tailwindcss";
 
-/* 쌀종이(paper) 위에 먹(ink)과 쪽빛(indigo). 인주(seal)는 완주 도장에만 쓴다 */
+/* 아트인포 톤 — 흰 바탕, 검정 글씨, 파란 포인트(#0064FF), 회색 보조, 옅은 구분선 */
 :root {
-  --paper: #f3f4f1;
-  --sheet: #fbfbf9;
-  --ink: #1b2340;
-  --ink-soft: #4a5370;
-  --indigo: #2f4a8a;
-  --indigo-soft: #dfe5f1;
-  --mist: #b9c1cf;
-  --rule: #dde1e6;
-  --seal: #b8322a;
-  --wrong-bg: #f7dcd8;
+  --paper: #ffffff;
+  --sheet: #f9fafb;
+  --surface: #f2f4f6;
+  --ink: #191f28;
+  --ink-soft: #6b7684;
+  --indigo: #0064ff;
+  --indigo-soft: #e8f1ff;
+  --mist: #c5ccd3;
+  --rule: #eeeeee;
+  --seal: #f04452;
+  --wrong-bg: #fdeaec;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #11162a;
-    --sheet: #171d35;
-    --ink: #e8eaf1;
-    --ink-soft: #a6adc2;
-    --indigo: #8fa8e6;
-    --indigo-soft: #26305a;
-    --mist: #4f5878;
-    --rule: #262d4a;
-    --seal: #e0574c;
-    --wrong-bg: #4a2228;
+    --paper: #101012;
+    --sheet: #17171c;
+    --surface: #202027;
+    --ink: #f2f4f6;
+    --ink-soft: #9ea6b0;
+    --indigo: #3a86ff;
+    --indigo-soft: #172a4d;
+    --mist: #4a4f58;
+    --rule: #26262d;
+    --seal: #ff6b78;
+    --wrong-bg: #3d1c22;
   }
 }
 
 @theme inline {
   --color-paper: var(--paper);
   --color-sheet: var(--sheet);
+  --color-surface: var(--surface);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-indigo: var(--indigo);
@@ -40,8 +43,7 @@
   --color-rule: var(--rule);
   --color-seal: var(--seal);
   --color-wrong-bg: var(--wrong-bg);
-  --font-sans: var(--font-ui), var(--font-ui-zh), system-ui, sans-serif;
-  --font-serif: var(--font-scripture), var(--font-scripture-zh), 'Noto Serif KR', serif;
+  --font-sans: var(--font-inter), var(--font-kr), -apple-system, 'Apple SD Gothic Neo', system-ui, sans-serif;
 }
 
 body {
@@ -49,22 +51,23 @@ body {
   color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.01em;
 }
 
 :focus-visible {
   outline: 2px solid var(--indigo);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
-/* 완주 도장 — 한 번만 찍히는 움직임 */
-@keyframes stamp {
-  0% { transform: scale(1.8) rotate(-14deg); opacity: 0; }
-  60% { transform: scale(0.94) rotate(-8deg); opacity: 1; }
-  100% { transform: scale(1) rotate(-8deg); opacity: 1; }
+/* 완주 배지 — 한 번만 살짝 커지며 나타난다 */
+@keyframes pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  70% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); }
 }
-.animate-stamp { animation: stamp 520ms cubic-bezier(.2,.8,.3,1.2) both; }
+.animate-pop { animation: pop 380ms cubic-bezier(.2,.8,.3,1.2) both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-stamp { animation: none; transform: rotate(-8deg); }
+  .animate-pop { animation: none; }
 }

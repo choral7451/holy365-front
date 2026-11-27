@@ -8,18 +8,18 @@
 ```bash
 cp .env.example .env.local   # NEXT_PUBLIC_API_URL=artinfo-server 주소
 pnpm install
-pnpm dev                      # http://localhost:3000 → /ko 또는 /zh 로 이동
+pnpm dev                      # http://localhost:3000 → /ko 또는 /en 로 이동
 ```
 
 ## 구조
 
-- `src/app/[lang]/` — 서비스 언어(ko · zh)별 라우트. 언어 없는 주소는 `src/proxy.ts` 가 쿠키·브라우저 언어로 보낸다.
+- `src/app/[lang]/` — 서비스 언어(ko · en)별 라우트. 언어 없는 주소는 `src/proxy.ts` 가 쿠키·브라우저 언어로 보낸다.
   - `/` 소개 + 바로 쳐 보는 필사 체험 · `/bible` 번역본·권·장 선택 · `/write/{version}/{book}/{chapter}` 필사 · `/me` 진행 현황 · `/settings`
-  - `/login` · `/signup` · `/auth/callback/{provider}` (구글 · 카카오 · 네이버)
-- `src/lib/i18n.ts` — 한국어·중국어 문구. 서버 에러 코드(`HOLY365-*`)도 여기서 언어별 문구로 바꾼다.
+  - `/login` (소셜 전용 — 처음이면 자동 가입) · `/auth/callback/{provider}` (구글 · 카카오 · 네이버)
+- `src/lib/i18n.ts` — 한국어·영어 문구. 서버 에러 코드(`HOLY365-*`)도 여기서 언어별 문구로 바꾼다.
 - `src/lib/typing.ts` — 필사 비교 규칙. **서버 `holy365-typing.ts` 와 같아야 한다.**
 - `src/lib/api.ts` — API 호출, access token 만료 시 자동 재발급(동시 요청은 한 번만).
-- `src/lib/books.ts` — 66권 이름(한·중)과 장 수.
+- `src/lib/books.ts` — 66권 이름(한·영)과 장 수.
 
 ## 필사 규칙
 
@@ -30,5 +30,9 @@ pnpm dev                      # http://localhost:3000 → /ko 또는 /zh 로 이
 ## 소셜 로그인 설정
 
 각 개발자 콘솔에 Redirect URI 를 등록한다 (언어별 두 개):
-`https://{도메인}/ko/auth/callback/{google|kakao|naver}`, `https://{도메인}/zh/auth/callback/{google|kakao|naver}`
+`https://{도메인}/ko/auth/callback/{google|kakao|naver}`, `https://{도메인}/en/auth/callback/{google|kakao|naver}`
 client id/secret 은 서버 환경변수(`HOLY365_*`)에만 둔다 — 프론트에는 필요 없다.
+
+## 로컬 개발 로그인
+
+소셜 키 없이 확인하려면 서버 `.env` 에 `HOLY365_DEV_LOGIN=true` 를 넣고, 로그인 화면 아래 "Dev login" 을 누른다 (`next dev` 에서만 보인다).

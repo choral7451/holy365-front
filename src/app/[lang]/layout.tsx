@@ -1,17 +1,15 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
-import { Gowun_Batang, IBM_Plex_Sans_KR, Noto_Sans_SC, Noto_Serif_SC } from 'next/font/google';
+import { Inter, Noto_Sans_KR } from 'next/font/google';
 import { dictionaries, isLocale, LOCALES } from '@/lib/i18n';
 import { I18nProvider } from '@/lib/i18n-context';
 import { AuthProvider } from '@/lib/auth-context';
-import { Header } from '@/components/header';
+import { Header, TabBar } from '@/components/header';
 import '../globals.css';
 
-const scripture = Gowun_Batang({ weight: ['400', '700'], subsets: ['latin'], variable: '--font-scripture', display: 'swap' });
-const ui = IBM_Plex_Sans_KR({ weight: ['400', '500', '600'], subsets: ['latin'], variable: '--font-ui', display: 'swap' });
-const scriptureZh = Noto_Serif_SC({ weight: ['400', '600'], subsets: ['latin'], variable: '--font-scripture-zh', display: 'swap', preload: false });
-const uiZh = Noto_Sans_SC({ weight: ['400', '500'], subsets: ['latin'], variable: '--font-ui-zh', display: 'swap', preload: false });
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
+const kr = Noto_Sans_KR({ weight: ['400', '500', '600', '700'], subsets: ['latin'], variable: '--font-kr', display: 'swap', preload: false });
 
 export function generateStaticParams() {
   return LOCALES.map(lang => ({ lang }));
@@ -26,19 +24,22 @@ export async function generateMetadata({ params }: LayoutProps<'/[lang]'>): Prom
 export default async function RootLayout({ children, params }: LayoutProps<'/[lang]'>) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
-  const fonts = [scripture.variable, ui.variable, scriptureZh.variable, uiZh.variable].join(' ');
+  const fonts = [inter.variable, kr.variable].join(' ');
 
   return (
-    <html lang={lang === 'zh' ? 'zh-CN' : 'ko'} className={fonts}>
+    <html lang={lang} className={fonts}>
       <body className="min-h-dvh">
         <I18nProvider lang={lang}>
           <AuthProvider>
-            <Suspense fallback={<div className="h-14 border-b border-rule" />}>
+            <Suspense fallback={<div className="h-16" />}>
               <Header />
             </Suspense>
-            <main>
+            <main className="pb-20 sm:pb-0">
               <Suspense>{children}</Suspense>
             </main>
+            <Suspense>
+              <TabBar />
+            </Suspense>
           </AuthProvider>
         </I18nProvider>
       </body>

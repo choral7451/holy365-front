@@ -11,8 +11,7 @@ export interface User {
   email: string | null;
   provider: string;
   iconImageUrl: string | null;
-  locale: 'ko' | 'zh';
-  hasPassword: boolean;
+  locale: 'ko' | 'en';
   createdAt: string;
 }
 
