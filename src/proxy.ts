@@ -1,17 +1,12 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-const LOCALES = ['ko', 'en'];
-
-/** 언어가 없는 주소는 쿠키 → 브라우저 언어 순으로 골라 /ko 또는 /en 로 보낸다 */
+/** 지금은 한국어만 연다 — /en 을 포함해 언어가 /ko 가 아닌 주소는 모두 /ko 로 보낸다 (영어를 다시 열 땐 여기와 i18n ENABLED_LOCALES 만 바꾸면 된다) */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (LOCALES.some(locale => pathname === `/${locale}` || pathname.startsWith(`/${locale}/`))) return;
+  if (pathname === '/ko' || pathname.startsWith('/ko/')) return;
 
-  const cookie = request.cookies.get('holy365_locale')?.value;
-  const accept = request.headers.get('accept-language') ?? '';
-  const locale = cookie && LOCALES.includes(cookie) ? cookie : /(^|,)\s*ko/i.test(accept) || !accept ? 'ko' : 'en';
-
-  request.nextUrl.pathname = `/${locale}${pathname === '/' ? '' : pathname}`;
+  const rest = pathname.replace(/^\/en(?=\/|$)/, '');
+  request.nextUrl.pathname = `/ko${rest === '/' ? '' : rest}`;
   return NextResponse.redirect(request.nextUrl);
 }
 

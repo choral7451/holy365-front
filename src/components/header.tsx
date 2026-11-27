@@ -1,35 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useI18n } from '@/lib/i18n-context';
 import { useAuth } from '@/lib/auth-context';
-import { api, type User } from '@/lib/api';
-import type { Locale } from '@/lib/i18n';
 import { useHydrated } from '@/lib/use-hydrated';
 import { UserMenu } from '@/components/user-menu';
-
-function saveLocaleCookie(locale: Locale) {
-  document.cookie = `holy365_locale=${locale}; path=/; max-age=31536000; samesite=lax`;
-}
-
-function useLocaleSwitch() {
-  const { user, setUser } = useAuth();
-  const pathname = usePathname();
-  const router = useRouter();
-
-  return async (next: Locale) => {
-    saveLocaleCookie(next);
-    router.push(pathname.replace(/^\/(ko|en)/, `/${next}`));
-    if (user) setUser(await api<User>('PUT', '/users/me', { locale: next }).catch(() => user));
-  };
-}
 
 export function Header() {
   const { lang, t } = useI18n();
   const { user, loading } = useAuth();
   const pathname = usePathname();
-  const switchTo = useLocaleSwitch();
   const ready = useHydrated() && !loading;
 
   const link = (href: string, label: string) => {
@@ -54,9 +35,6 @@ export function Header() {
           {ready && user && link('/me', t.nav.progress)}
         </nav>
         <div className="ml-auto flex items-center gap-4 text-sm">
-          <button onClick={() => switchTo(lang === 'ko' ? 'en' : 'ko')} className="text-ink-soft hover:text-ink" aria-label="Language">
-            {lang === 'ko' ? 'English' : '한국어'}
-          </button>
           {ready &&
             (user ? (
               <UserMenu />

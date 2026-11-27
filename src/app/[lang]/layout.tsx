@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import { Inter, Noto_Sans_KR } from 'next/font/google';
-import { dictionaries, isLocale, LOCALES } from '@/lib/i18n';
+import { dictionaries, ENABLED_LOCALES, isLocale } from '@/lib/i18n';
 import { I18nProvider } from '@/lib/i18n-context';
 import { AuthProvider } from '@/lib/auth-context';
 import { Header, TabBar } from '@/components/header';
@@ -12,7 +12,7 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'sw
 const kr = Noto_Sans_KR({ weight: ['400', '500', '600', '700'], subsets: ['latin'], variable: '--font-kr', display: 'swap', preload: false });
 
 export function generateStaticParams() {
-  return LOCALES.map(lang => ({ lang }));
+  return ENABLED_LOCALES.map(lang => ({ lang }));
 }
 
 export async function generateMetadata({ params }: LayoutProps<'/[lang]'>): Promise<Metadata> {
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: LayoutProps<'/[lang]'>): Prom
 
 export default async function RootLayout({ children, params }: LayoutProps<'/[lang]'>) {
   const { lang } = await params;
-  if (!isLocale(lang)) notFound();
+  if (!isLocale(lang) || !ENABLED_LOCALES.includes(lang)) notFound();
   const fonts = [inter.variable, kr.variable].join(' ');
 
   return (

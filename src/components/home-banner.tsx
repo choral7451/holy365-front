@@ -40,7 +40,7 @@ export function HomeBanner() {
     <section
       aria-roledescription="carousel"
       aria-label={t.home.bannerLabel}
-      className="relative overflow-hidden rounded-2xl"
+      className="relative overflow-hidden rounded-2xl lg:h-full"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={event => (touchX.current = event.touches[0].clientX)}
@@ -51,7 +51,7 @@ export function HomeBanner() {
         touchX.current = null;
       }}
     >
-      <div className="flex transition-transform duration-500 ease-out motion-reduce:transition-none" style={{ transform: `translateX(-${index * 100}%)` }}>
+      <div className="flex h-full transition-transform duration-500 ease-out motion-reduce:transition-none" style={{ transform: `translateX(-${index * 100}%)` }}>
         {SLIDES.map((slide, i) => {
           const copy = t.home.banners[slide.key as keyof typeof t.home.banners];
           return (
@@ -60,7 +60,7 @@ export function HomeBanner() {
               href={`/${lang}${slide.href}`}
               aria-hidden={i !== index}
               tabIndex={i === index ? 0 : -1}
-              className={`relative flex h-[168px] w-full shrink-0 flex-col justify-center overflow-hidden px-7 sm:h-[200px] sm:px-12 ${slide.className}`}
+              className={`relative flex h-[168px] w-full shrink-0 lg:h-full lg:min-h-[236px] flex-col justify-center overflow-hidden px-7 sm:h-[200px] sm:px-12 ${slide.className}`}
             >
               <span aria-hidden className="pointer-events-none absolute -right-4 bottom-[-0.18em] select-none text-[110px] font-extrabold leading-none tracking-tighter opacity-10 sm:text-[210px] sm:opacity-15">
                 {slide.mark}

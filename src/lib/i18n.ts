@@ -1,5 +1,7 @@
 export const LOCALES = ['ko', 'en'] as const;
 export type Locale = (typeof LOCALES)[number];
+/** 실제로 여는 언어 — 영어 사전은 남겨 두고 지금은 한국어만 */
+export const ENABLED_LOCALES: readonly Locale[] = ['ko'];
 
 export function isLocale(value: string): value is Locale {
   return (LOCALES as readonly string[]).includes(value);
@@ -17,6 +19,11 @@ const ko = {
       church: { eyebrow: '함께 쓰는 필사', title: '우리 교회 친구들과 같이 써요', cta: '친구 찾기' },
       dew: { eyebrow: '이슬', title: '날마다 맺히는 필사 기록을 확인하세요', cta: '내 이슬 보기' },
     },
+    guestTitle: '말씀을 손끝으로 옮겨 적어요',
+    guestLead: '쓴 만큼 기록되고, 언제든 이어서 쓸 수 있어요.',
+    todayVerses: '오늘 쓴 절',
+    feedTitle: '피드 새 글',
+    seeFeed: '피드 보기',
     dailyVerse: '오늘의 말씀',
     writeChapter: '이 장 필사하기',
     myToday: '오늘의 필사',
@@ -272,6 +279,11 @@ const en: Dictionary = {
       church: { eyebrow: 'Copy together', title: 'Write alongside friends from your church', cta: 'Find friends' },
       dew: { eyebrow: 'Dewdrops', title: 'See your daily copying, drop by drop', cta: 'View my dewdrops' },
     },
+    guestTitle: 'Copy Scripture, letter by letter',
+    guestLead: 'Every verse you copy is saved, so you can pick up where you left off.',
+    todayVerses: 'Verses today',
+    feedTitle: 'From the feed',
+    seeFeed: 'Open feed',
     dailyVerse: 'Verse of the day',
     writeChapter: 'Copy this chapter',
     myToday: 'Today',
