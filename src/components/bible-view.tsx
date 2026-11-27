@@ -10,6 +10,7 @@ import { fill } from '@/lib/i18n';
 import { useVersions } from '@/lib/use-versions';
 import { VersionSwitch } from '@/components/version-switch';
 import { BookGrid, type BookTile } from '@/components/book-grid';
+import { BibleSearch } from '@/components/bible-search';
 import type { BookProgress, Summary } from '@/lib/types';
 
 interface BookRow {
@@ -88,6 +89,7 @@ export function BibleView() {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [open, setOpen] = useState<number | null>(null);
   const closeSheet = useCallback(() => setOpen(null), []);
+  const [searching, setSearching] = useState(false);
 
   useEffect(() => {
     if (!selected) return;
@@ -139,7 +141,13 @@ export function BibleView() {
         </p>
       )}
 
-      {books ? (
+      {selected && (
+        <div className="mt-6">
+          <BibleSearch version={selected} onActiveChange={setSearching} onSwitchVersion={code => versions?.some(v => v.code === code) && select(code)} />
+        </div>
+      )}
+
+      {searching ? null : books ? (
         <>
           <h2 className="mb-3 mt-10 text-sm font-semibold text-ink-soft">{t.bible.oldTestament}</h2>
           <BookGrid books={tiles(books.filter(b => b.book <= OLD_TESTAMENT_BOOKS))} onSelect={setOpen} />

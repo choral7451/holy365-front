@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { api, publicApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { useErrorText, useI18n } from '@/lib/i18n-context';
@@ -34,7 +35,8 @@ export function WriteView({ version, book, chapter }: { version: string; book: n
   const [loadError, setLoadError] = useState<unknown>(null);
   const [state, setState] = useState<ChapterState | null>(null);
   /** 사용자가 고른 절 — null 이면 자동(이번 회차에서 안 쓴 첫 절), 'none' 이면 입력칸 없음 */
-  const [picked, setPicked] = useState<number | 'none' | null>(null);
+  const startVerse = Number(useSearchParams().get('v')) || null;
+  const [picked, setPicked] = useState<number | 'none' | null>(startVerse);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [completed, setCompleted] = useState<number | null>(null);
   const currentRef = useRef<HTMLLIElement>(null);
@@ -59,7 +61,9 @@ export function WriteView({ version, book, chapter }: { version: string; book: n
 
   // 처음 열 때는 이번 회차에서 아직 안 쓴 첫 절부터
   const firstOpen = !verses || (user && !state) ? null : (verses.find(v => !isDone(v.verse))?.verse ?? verses[0]?.verse ?? null);
-  const current = picked === 'none' ? null : (picked ?? firstOpen);
+  // 검색 결과 등으로 받은 절이 이 번역본에 없으면(개역개정의 합쳐진 절 등) 자동 선택으로
+  const pickedExists = typeof picked !== 'number' || !verses || verses.some(v => v.verse === picked);
+  const current = picked === 'none' ? null : ((pickedExists ? picked : null) ?? firstOpen);
   const setCurrent = (verse: number | null) => setPicked(verse ?? 'none');
 
   useEffect(() => {
