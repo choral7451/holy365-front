@@ -169,6 +169,9 @@ const ko = {
     emptyFollowing: '팔로우한 사람의 게시물이 아직 없어요.',
     posts: '게시물',
     noPosts: '아직 올린 게시물이 없어요.',
+    prompt: '오늘 받은 은혜를 나눠 보세요',
+    seeAll: '모두 보기',
+    weeklyRanking: '이번 주 필사 랭킹',
   },
   social: {
     follow: '팔로우',
@@ -421,6 +424,9 @@ const en: Dictionary = {
     emptyFollowing: 'No posts from people you follow yet.',
     posts: 'Posts',
     noPosts: 'No posts yet.',
+    prompt: 'Share what you received today',
+    seeAll: 'See all',
+    weeklyRanking: 'This week’s leaderboard',
   },
   social: {
     follow: 'Follow',
