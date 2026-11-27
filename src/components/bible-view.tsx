@@ -50,7 +50,6 @@ export function BibleView() {
   if (error) return <p className="mx-auto max-w-5xl px-4 py-16 text-seal">{errorText(error)}</p>;
   if (versions && versions.length === 0) return <p className="mx-auto max-w-5xl px-4 py-16 text-ink-soft">{t.bible.noVersions}</p>;
 
-  const version = versions?.find(v => v.code === selected);
   const versionSummary = summary?.versions.find(v => v.code === selected);
   const last = versionSummary?.last;
   const progressOf = (book: number) => progress?.books.find(item => item.book === book);
@@ -137,7 +136,6 @@ export function BibleView() {
         <div className="mt-10 h-64 animate-pulse rounded-xl bg-sheet" />
       )}
 
-      {version && <p className="mt-10 text-xs text-ink-soft">{version.copyright}</p>}
     </div>
   );
 }

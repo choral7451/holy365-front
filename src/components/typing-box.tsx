@@ -101,7 +101,7 @@ export function TypingBox({ text, onComplete, disabled, autoFocus = true, size =
           setNotice(t.write.pasteBlocked);
         }}
         onDrop={event => event.preventDefault()}
-        className={`mt-4 block w-full resize-none rounded-xl border bg-sheet px-4 py-3.5 text-ink placeholder:text-mist focus:outline-none focus:border-indigo focus:bg-paper ${
+        className={`mt-4 block w-full resize-none rounded-xl border bg-sheet px-4 py-3.5 text-ink placeholder:text-mist focus:outline-none ${
           big ? 'text-[18px] leading-relaxed' : 'text-[17px] leading-relaxed'
         } ${hasWrong ? 'border-seal/60' : 'border-rule'}`}
       />

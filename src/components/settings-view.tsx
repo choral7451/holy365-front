@@ -17,7 +17,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-const inputClass = 'mt-1.5 block h-12 w-full rounded-xl border border-rule bg-sheet px-4 text-[16px] focus:border-indigo focus:bg-paper focus:outline-none';
+const inputClass = 'mt-1.5 block h-12 w-full rounded-xl border border-rule bg-sheet px-4 text-[16px] focus:outline-none';
 
 export function SettingsView() {
   const { lang, t } = useI18n();
