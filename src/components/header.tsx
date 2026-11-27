@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/auth-context';
 import { api, type User } from '@/lib/api';
 import type { Locale } from '@/lib/i18n';
 import { useHydrated } from '@/lib/use-hydrated';
-import { Avatar } from '@/components/user-row';
+import { UserMenu } from '@/components/user-menu';
 
 function saveLocaleCookie(locale: Locale) {
   document.cookie = `holy365_locale=${locale}; path=/; max-age=31536000; samesite=lax`;
@@ -58,9 +58,7 @@ export function Header() {
           </button>
           {ready &&
             (user ? (
-              <Link href={`/${lang}/me`} aria-label={t.nav.progress} className="hidden rounded-full sm:block">
-                <Avatar name={user.name} url={user.iconImageUrl} size={34} />
-              </Link>
+              <UserMenu />
             ) : (
               <Link href={`/${lang}/login`} className="rounded-md border border-indigo px-4 py-1.5 font-medium text-indigo hover:bg-indigo-soft">
                 {t.nav.login}

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { useErrorText, useI18n } from '@/lib/i18n-context';
@@ -29,7 +30,8 @@ export function ProgressView() {
 export function ProfileProgress({ userId }: { userId: string }) {
   const { lang, t } = useI18n();
   const errorText = useErrorText();
-  const { user, loading } = useAuth();
+  const { user, loading, signOut } = useAuth();
+  const router = useRouter();
   const { versions, selected, select } = useVersions(lang);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [books, setBooks] = useState<BookProgress[] | null>(null);
@@ -85,9 +87,14 @@ export function ProfileProgress({ userId }: { userId: string }) {
         </p>
       </div>
       {profile.isMe ? (
-        <Link href={`/${lang}/settings`} className="rounded-lg bg-surface px-4 py-2 text-sm font-semibold">
-          {t.nav.settings}
-        </Link>
+        <div className="flex basis-full gap-2 sm:basis-auto">
+          <Link href={`/${lang}/settings`} className="rounded-lg bg-surface px-4 py-2 text-sm font-semibold">
+            {t.nav.settings}
+          </Link>
+          <button onClick={() => signOut().then(() => router.push(`/${lang}`))} className="rounded-lg px-3 py-2 text-sm text-ink-soft hover:bg-sheet">
+            {t.nav.logout}
+          </button>
+        </div>
       ) : (
         <FollowButton
           userId={userId}
