@@ -102,3 +102,29 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
 }
 
 export const publicApi = raw;
+
+/** 파일 올리기 (multipart) — 토큰을 붙이고, 만료됐으면 한 번 재발급해 다시 보낸다 */
+export async function uploadForm<T>(path: string, form: FormData): Promise<T> {
+  const send = async (token?: string) => {
+    let response: Response;
+    try {
+      response = await fetch(`${API_URL}/holy365${path}`, { method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form });
+    } catch {
+      throw new ApiError('network', 'network error', 0);
+    }
+    const json = await response.json().catch(() => null);
+    if (!response.ok) throw new ApiError(json?.code ?? 'unknown', json?.message ?? response.statusText, response.status);
+    return json?.item as T;
+  };
+
+  const tokens = readTokens();
+  try {
+    return await send(tokens?.accessToken);
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.code !== 'HOLY365-AUTH-001' || !tokens) throw error;
+    const next = await refreshTokens();
+    if (!next) throw error;
+    return send(next.accessToken);
+  }
+}
+

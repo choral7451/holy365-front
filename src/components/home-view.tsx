@@ -13,7 +13,7 @@ import type { Summary } from '@/lib/types';
 import { Avatar } from '@/components/user-row';
 import { HomeBanner } from '@/components/home-banner';
 
-type Period = 'day' | 'week' | 'month';
+type Period = 'day' | 'week' | 'month' | 'year';
 
 interface Ranking {
   rows: { rank: number; userId: string; name: string; verses: number }[];
@@ -85,6 +85,7 @@ function Rankings() {
     { key: 'day', label: t.home.daily },
     { key: 'week', label: t.home.weekly },
     { key: 'month', label: t.home.monthly },
+    { key: 'year', label: t.home.yearly },
   ];
 
   return (

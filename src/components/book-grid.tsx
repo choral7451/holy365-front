@@ -13,14 +13,14 @@ export interface BookTile {
 }
 
 /** 66권 타일 — 진행만큼 바닥이 차오르고, 완주한 권은 파랗게. 성경 화면과 프로필이 같이 쓴다 */
-export function BookGrid({ books, onSelect, compact = false }: { books: BookTile[]; onSelect?: (book: number) => void; compact?: boolean }) {
+export function BookGrid({ books, onSelect, compact = false, doneLabel }: { books: BookTile[]; onSelect?: (book: number) => void; compact?: boolean; doneLabel?: string }) {
   const { lang, t } = useI18n();
 
   return (
     <ul className={`grid gap-2 ${compact ? 'grid-cols-3 sm:grid-cols-6 lg:grid-cols-8' : 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-5'}`}>
       {books.map(tile => {
         const done = tile.passes > 0;
-        const status = done ? fill(t.bible.passes, { n: tile.passes }) : tile.ratio > 0 ? `${Math.max(1, Math.floor(tile.ratio * 100))}%` : fill(t.bible.chapters, { n: tile.chapterCount });
+        const status = done ? (doneLabel ?? fill(t.bible.passes, { n: tile.passes })) : tile.ratio > 0 ? `${Math.max(1, Math.floor(tile.ratio * 100))}%` : fill(t.bible.chapters, { n: tile.chapterCount });
         const body = (
           <>
             <span className={`block truncate font-semibold ${compact ? 'text-[13px]' : 'text-[15px]'}`}>{bookName(tile.book, lang)}</span>

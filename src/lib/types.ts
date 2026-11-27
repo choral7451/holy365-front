@@ -74,3 +74,32 @@ export interface Profile {
   visible: boolean;
   summary: Summary | null;
 }
+
+export interface PostVerse {
+  versionCode: string;
+  book: number;
+  chapter: number;
+  verseStart: number;
+  verseEnd: number;
+  text: string;
+}
+
+export interface Post {
+  id: string;
+  author: { id: string; name: string; iconImageUrl: string | null; church: { id: string; name: string | null } | null };
+  content: string;
+  aspect: '1:1' | '4:5';
+  images: string[];
+  verse: PostVerse | null;
+  likeCount: number;
+  commentCount: number;
+  likedByMe: boolean;
+  createdAt: string;
+}
+
+export interface PostComment {
+  id: string;
+  author: { id: string; name: string; iconImageUrl: string | null };
+  content: string;
+  createdAt: string;
+}

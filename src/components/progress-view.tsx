@@ -14,10 +14,30 @@ import { bookName } from '@/lib/books';
 import { fill } from '@/lib/i18n';
 import { VersionSwitch } from '@/components/version-switch';
 import { BookGrid } from '@/components/book-grid';
+import { PostList } from '@/components/feed-view';
 import { CALENDAR_WEEKS, ContributionCalendar, type CalendarDay } from '@/components/contribution-calendar';
-import type { BookProgress, Profile } from '@/lib/types';
+import type { Profile } from '@/lib/types';
 
 
+
+function ProfileTabs({ tab, onChange }: { tab: 'progress' | 'posts'; onChange: (tab: 'progress' | 'posts') => void }) {
+  const { t } = useI18n();
+  return (
+    <div role="tablist" className="mt-2 flex border-b border-rule">
+      {(['progress', 'posts'] as const).map(key => (
+        <button
+          key={key}
+          role="tab"
+          aria-selected={tab === key}
+          onClick={() => onChange(key)}
+          className={`-mb-px border-b-2 px-4 py-3 text-[15px] ${tab === key ? 'border-ink font-semibold text-ink' : 'border-transparent text-ink-soft'}`}
+        >
+          {key === 'progress' ? t.social.progressTitle : t.feed.posts}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /** 내 필사(/me) — 로그인 필수 */
 export function ProgressView() {
@@ -34,7 +54,8 @@ export function ProfileProgress({ userId }: { userId: string }) {
   const router = useRouter();
   const { versions, selected, select } = useVersions(lang);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [books, setBooks] = useState<BookProgress[] | null>(null);
+  const [tab, setTab] = useState<'progress' | 'posts'>('progress');
+  const [yearBooks, setYearBooks] = useState<{ year: number; totalVerses: number; done: number; books: { book: number; chapterCount: number; verseCount: number; done: number }[] } | null>(null);
   const [days, setDays] = useState<CalendarDay[]>([]);
   const [error, setError] = useState<unknown>(null);
 
@@ -54,7 +75,7 @@ export function ProfileProgress({ userId }: { userId: string }) {
 
   useEffect(() => {
     if (!profile?.visible || !selected) return;
-    api<{ books: BookProgress[] }>('GET', `/users/${userId}/progress/books?version=${selected}`).then(r => setBooks(r.books)).catch(() => setBooks(null));
+    api<typeof yearBooks>('GET', `/users/${userId}/progress/year-books?version=${selected}`).then(setYearBooks).catch(() => setYearBooks(null));
   }, [profile?.visible, userId, selected]);
 
   const summary = profile?.summary ?? null;
@@ -66,7 +87,7 @@ export function ProfileProgress({ userId }: { userId: string }) {
   if (!profile) return <div className="mx-auto mt-10 h-72 max-w-5xl animate-pulse rounded-2xl bg-sheet px-4 sm:px-6" />;
 
   const header = (
-    <section className="flex flex-wrap items-center gap-4 border-b border-rule pb-7">
+    <section className="flex flex-wrap items-center gap-4 pb-5">
       <Avatar name={profile.user.name} url={profile.user.iconImageUrl} size={64} />
       <div className="min-w-0 flex-1">
         <h1 className="truncate text-[26px] font-bold tracking-tight">{profile.user.name}</h1>
@@ -109,7 +130,14 @@ export function ProfileProgress({ userId }: { userId: string }) {
     return (
       <div className="mx-auto max-w-5xl px-4 sm:px-6 py-10">
         {header}
-        <p className="py-16 text-center text-ink-soft">{t.social.privateProfile}</p>
+        <ProfileTabs tab={tab} onChange={setTab} />
+        {tab === 'posts' ? (
+          <div className="mx-auto mt-6 max-w-xl">
+            <PostList scope={`user:${userId}`} empty={<p className="rounded-xl bg-sheet px-5 py-10 text-center text-[15px] text-ink-soft">{t.feed.noPosts}</p>} />
+          </div>
+        ) : (
+          <p className="py-16 text-center text-ink-soft">{t.social.privateProfile}</p>
+        )}
       </div>
     );
   }
@@ -119,6 +147,13 @@ export function ProfileProgress({ userId }: { userId: string }) {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
       {header}
+      <ProfileTabs tab={tab} onChange={setTab} />
+      {tab === 'posts' ? (
+        <div className="mx-auto mt-6 max-w-xl">
+          <PostList scope={`user:${userId}`} empty={<p className="rounded-xl bg-sheet px-5 py-10 text-center text-[15px] text-ink-soft">{t.feed.noPosts}</p>} />
+        </div>
+      ) : (
+      <>
       <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-lg font-bold">{profile.isMe ? t.progress.title : t.social.progressTitle}</h2>
         {versions && <VersionSwitch versions={versions} selected={selected} onSelect={select} label={t.bible.version} />}
@@ -174,15 +209,21 @@ export function ProfileProgress({ userId }: { userId: string }) {
         </div>
       </section>
 
-      {books && (
+      {yearBooks && (
         <section className="mt-12">
-          <h2 className="text-lg font-bold">{t.progress.map}</h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-lg font-bold">{t.progress.map}</h2>
+            <span className="text-sm text-ink-soft">{fill(t.progress.yearSummaryBooks, { done: fmt(yearBooks.done), total: fmt(yearBooks.totalVerses) })}</span>
+          </div>
           <p className="mb-4 mt-1 text-sm text-ink-soft">{t.progress.mapHint}</p>
           <BookGrid
             compact
-            books={books.map(book => ({ book: book.book, chapterCount: book.chapters.length, ratio: book.doneForRound / book.verseCount, passes: book.passes }))}
+            doneLabel={t.progress.yearDone}
+            books={yearBooks.books.map(book => ({ book: book.book, chapterCount: book.chapterCount, ratio: book.done / book.verseCount, passes: book.done >= book.verseCount ? 1 : 0 }))}
           />
         </section>
+      )}
+      </>
       )}
     </div>
   );
