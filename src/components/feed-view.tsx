@@ -86,9 +86,12 @@ export function FeedView() {
               </button>
             ))}
           </div>
-          <Link href={user ? `/${lang}/feed/new` : `/${lang}/login?next=/${lang}/feed/new`} className="rounded-lg bg-indigo px-4 py-2 text-sm font-semibold text-white hover:brightness-95">
-            {t.feed.write}
-          </Link>
+          {/* 로그인하면 아래 입력줄이 글쓰기 버튼 역할을 하므로 위 버튼은 로그인 전에만 */}
+          {!user && (
+            <Link href={`/${lang}/login?next=/${lang}/feed/new`} className="rounded-lg bg-indigo px-4 py-2 text-sm font-semibold text-white hover:brightness-95">
+              {t.feed.write}
+            </Link>
+          )}
         </div>
 
         {user && (

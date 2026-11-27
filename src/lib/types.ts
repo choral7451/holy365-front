@@ -90,7 +90,9 @@ export interface Post {
   content: string;
   aspect: '1:1' | '4:5';
   images: string[];
-  verse: PostVerse | null;
+  verses: PostVerse[];
+  /** 예전 응답 — 구절 하나 */
+  verse?: PostVerse | null;
   likeCount: number;
   commentCount: number;
   likedByMe: boolean;

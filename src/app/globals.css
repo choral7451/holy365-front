@@ -82,3 +82,17 @@ select:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .animate-pop { animation: none; }
 }
+
+/* 모달 — 아래에서 올라오는 시트 · 가운데 창 */
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+}
+@keyframes modal-in {
+  from { opacity: 0; transform: scale(0.97); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-modal { animation: none !important; }
+}

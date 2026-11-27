@@ -16,10 +16,10 @@ export interface VerseSelection {
   text: string;
 }
 
-const MAX_VERSES = 10;
+const MAX_VERSES = 30;
 const selectClass = 'h-11 w-full rounded-lg border border-rule bg-sheet px-3 text-[15px]';
 
-/** 번역본 · 권 · 장 · 절(시작~끝, 최대 10절)을 고르면 본문 미리보기와 함께 돌려준다 */
+/** 번역본 · 권 · 장 · 절(시작~끝, 최대 30절)을 고르면 본문 미리보기와 함께 돌려준다 */
 export function VersePicker({ onChange }: { onChange: (selection: VerseSelection | null) => void }) {
   const { lang, t } = useI18n();
   const { versions, selected, select } = useVersions(lang);
@@ -113,7 +113,7 @@ export function VersePicker({ onChange }: { onChange: (selection: VerseSelection
             ))}
         </select>
       </div>
-      {picked.length > 0 && <p className="rounded-xl bg-indigo-soft/60 px-4 py-3 text-[15px] leading-[1.7] break-keep">{picked.map(v => v.text).join(' ')}</p>}
+      {picked.length > 0 && <p className="max-h-44 overflow-y-auto rounded-xl bg-indigo-soft/60 px-4 py-3 text-[15px] leading-[1.7] break-keep">{picked.map(v => v.text).join(' ')}</p>}
     </div>
   );
 }
