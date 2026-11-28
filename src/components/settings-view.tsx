@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { readTokens, API_URL } from '@/lib/api';
@@ -170,6 +171,20 @@ export function SettingsView() {
         <button onClick={() => signOut().then(() => router.push(`/${lang}`))} className="mt-4 rounded-lg bg-surface px-4 py-2 text-sm font-semibold">
           {t.nav.logout}
         </button>
+      </Section>
+
+      <Section title={lang === 'en' ? 'Help' : '도움말'}>
+        <div className="flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
+          <Link href={`/${lang}/support`} className="text-indigo">
+            {lang === 'en' ? 'Contact us' : '문의하기'}
+          </Link>
+          <Link href={`/${lang}/terms`} className="text-indigo">
+            {lang === 'en' ? 'Terms' : '이용약관'}
+          </Link>
+          <Link href={`/${lang}/privacy`} className="text-indigo">
+            {lang === 'en' ? 'Privacy' : '개인정보처리방침'}
+          </Link>
+        </div>
       </Section>
 
       <Section title={t.settings.withdraw}>

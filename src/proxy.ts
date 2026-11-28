@@ -4,6 +4,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (pathname === '/ko' || pathname.startsWith('/ko/')) return;
+  // iOS 앱용 영어 페이지 (개인정보처리방침 · 이용약관 · 고객지원)
+  if (pathname === '/app' || pathname.startsWith('/app/')) return;
 
   const rest = pathname.replace(/^\/en(?=\/|$)/, '');
   request.nextUrl.pathname = `/ko${rest === '/' ? '' : rest}`;

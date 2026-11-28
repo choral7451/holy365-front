@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useI18n } from '@/lib/i18n-context';
 import { SocialButtons } from '@/components/social-buttons';
@@ -21,7 +22,15 @@ export function AuthForm() {
       <div className="mt-10">
         <SocialButtons next={next} />
       </div>
-      <p className="mt-8 text-center text-xs leading-relaxed text-ink-soft">{t.auth.terms}</p>
+      <p className="mt-8 text-center text-xs leading-relaxed text-ink-soft break-keep">{t.auth.terms}</p>
+      <p className="mt-2 flex justify-center gap-4 text-xs">
+        <Link href={`/${lang}/terms`} className="text-indigo">
+          {lang === 'en' ? 'Terms' : '이용약관'}
+        </Link>
+        <Link href={`/${lang}/privacy`} className="text-indigo">
+          {lang === 'en' ? 'Privacy' : '개인정보처리방침'}
+        </Link>
+      </p>
     </div>
   );
 }
