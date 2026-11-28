@@ -11,11 +11,11 @@ const ko = {
   brand: 'HOLY365',
   nav: { home: '홈', bible: '성경', feed: '피드', friends: '친구', progress: '내 필사', settings: '설정', login: '로그인', logout: '로그아웃' },
   home: {
-    title: '하루 한 장, 말씀을 손끝으로 옮겨 적습니다',
+    title: '말씀을 손끝으로 옮겨 적습니다',
     lead: '본문을 따라 한 글자씩 입력하면 필사가 기록됩니다. 어디까지 썼는지, 몇 번 완주했는지 언제든 이어서 볼 수 있어요.',
     bannerLabel: '홀리365 소식',
     banners: {
-      challenge: { eyebrow: '365일 필사 챌린지', title: '하루 한 장, 일 년이면 성경 한 권', cta: '오늘 장 쓰러 가기' },
+      challenge: { eyebrow: '365일 필사 챌린지', title: '하루 3~4장, 일 년이면 성경 한 권', cta: '오늘 필사 시작하기' },
       church: { eyebrow: '함께 쓰는 필사', title: '우리 교회 친구들과 같이 써요', cta: '친구 찾기' },
       dew: { eyebrow: '이슬', title: '날마다 맺히는 필사 기록을 확인하세요', cta: '내 이슬 보기' },
     },
@@ -276,11 +276,11 @@ const en: Dictionary = {
   brand: 'HOLY365',
   nav: { home: 'Home', bible: 'Bible', feed: 'Feed', friends: 'Friends', progress: 'My progress', settings: 'Settings', login: 'Log in', logout: 'Log out' },
   home: {
-    title: 'Copy one chapter of Scripture a day, letter by letter',
+    title: 'Copy Scripture, letter by letter',
     lead: 'Type along with the text and every verse you copy is saved. See where you left off and how many times you have finished, anytime.',
     bannerLabel: 'HOLY365 news',
     banners: {
-      challenge: { eyebrow: '365-day challenge', title: 'A chapter a day, the whole Bible in a year', cta: 'Copy today’s chapter' },
+      challenge: { eyebrow: '365-day challenge', title: '3–4 chapters a day, the whole Bible in a year', cta: 'Start today’s copying' },
       church: { eyebrow: 'Copy together', title: 'Write alongside friends from your church', cta: 'Find friends' },
       dew: { eyebrow: 'Dewdrops', title: 'See your daily copying, drop by drop', cta: 'View my dewdrops' },
     },
