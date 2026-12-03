@@ -30,8 +30,8 @@ export function Header() {
         </Link>
         <nav className="hidden items-center gap-7 sm:flex">
           {link('/bible', t.nav.bible)}
-          {link('/feed', t.nav.feed)}
-          {ready && user && link('/friends', t.nav.friends)}
+          {/* 피드 · 친구는 당분간 메뉴에서 숨긴다 (주소로는 열린다) */}
+          {link('/qt', t.nav.qt)}
           {ready && user && link('/me', t.nav.progress)}
         </nav>
         <div className="ml-auto flex items-center gap-4 text-sm">
@@ -61,6 +61,7 @@ const TAB_ICONS: Record<string, React.ReactNode> = {
     </>
   ),
   friends: <path d="M16 21v-1.5A3.5 3.5 0 0 0 12.5 16h-5A3.5 3.5 0 0 0 4 19.5V21M10 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm8-6.5a3.5 3.5 0 0 1 0 6.5M22 21v-1.5a3.5 3.5 0 0 0-2.5-3.35" />,
+  qt: <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13zM7 8h1m-1 3h1m8-3h1m-1 3h1" />,
   settings: <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0-5v2m0 14v2m9-9h-2M5 12H3m15.4-6.4-1.4 1.4M7 17l-1.4 1.4m12.8 0L17 17M7 7 5.6 5.6" />,
 };
 
@@ -74,14 +75,14 @@ export function TabBar() {
   const tabs = [
     { key: 'home', href: `/${lang}`, label: t.nav.home, active: pathname === `/${lang}` },
     { key: 'bible', href: `/${lang}/bible`, label: t.nav.bible, active: pathname.startsWith(`/${lang}/bible`) || pathname.startsWith(`/${lang}/write`) },
-    { key: 'feed', href: `/${lang}/feed`, label: t.nav.feed, active: pathname.startsWith(`/${lang}/feed`) },
-    { key: 'friends', href: ready && user ? `/${lang}/friends` : `/${lang}/login?next=/${lang}/friends`, label: t.nav.friends, active: pathname.startsWith(`/${lang}/friends`) || pathname.startsWith(`/${lang}/u/`) || pathname.startsWith(`/${lang}/church`) },
+    // 피드 · 친구는 당분간 숨긴다
+    { key: 'qt', href: `/${lang}/qt`, label: t.nav.qt, active: pathname.startsWith(`/${lang}/qt`) },
     { key: 'me', href: ready && user ? `/${lang}/me` : `/${lang}/login?next=/${lang}/me`, label: t.nav.progress, active: pathname.startsWith(`/${lang}/me`) || pathname.startsWith(`/${lang}/settings`) },
   ];
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-rule bg-paper pb-[env(safe-area-inset-bottom)] sm:hidden">
-      <ul className="grid grid-cols-5">
+      <ul className="grid grid-cols-4">
         {tabs.map(tab => (
           <li key={tab.key}>
             <Link href={tab.href} aria-current={tab.active ? 'page' : undefined} className={`flex flex-col items-center gap-1 py-2.5 text-[11px] ${tab.active ? 'text-indigo' : 'text-ink-soft'}`}>

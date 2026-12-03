@@ -14,6 +14,8 @@ export interface User {
   locale: 'ko' | 'en';
   church: { id: string; name: string; region: string; memberCount: number } | null;
   profilePublic: boolean;
+  /** pending(승인 대기) · user · admin — 승인된 사람만 로그인된다 */
+  role: 'pending' | 'user' | 'admin';
   createdAt: string;
 }
 
@@ -78,7 +80,8 @@ function refreshTokens(): Promise<Tokens | null> {
       writeTokens(next);
       return next;
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) writeTokens(null);
+      // 401: 세션 만료 · 403(AUTH-013): 승인이 해제됨 — 둘 다 로그아웃
+      if (error instanceof ApiError && (error.status === 401 || error.code === 'HOLY365-AUTH-013')) writeTokens(null);
       return null;
     } finally {
       setTimeout(() => (refreshing = null), 0);
@@ -101,7 +104,11 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
   }
 }
 
-export const publicApi = raw;
+/**
+ * 예전엔 토큰 없이 부르던 공개 API — 이제 서버가 로그인 API 말고는 모두 승인된 토큰을 요구하므로 api 와 같다.
+ * (로그인 API 에 토큰이 붙어도 서버는 무시한다)
+ */
+export const publicApi = api;
 
 /** 파일 올리기 (multipart) — 토큰을 붙이고, 만료됐으면 한 번 재발급해 다시 보낸다 */
 export async function uploadForm<T>(path: string, form: FormData): Promise<T> {

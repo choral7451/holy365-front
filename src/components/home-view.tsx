@@ -13,6 +13,7 @@ import { useHydrated } from "@/lib/use-hydrated";
 import type { Post, Summary } from "@/lib/types";
 import { Avatar } from "@/components/user-row";
 import { HomeBanner } from "@/components/home-banner";
+import { QtPreview } from "@/components/qt-views";
 import { postVerses, verseReference } from "@/components/post-card";
 
 type Period = "day" | "week" | "month" | "year";
@@ -204,6 +205,7 @@ function TextTile({ post }: { post: Post }) {
 }
 
 /** 피드 새 글 — 사진이 있으면 사진, 없으면 구절이나 글을 정사각형 칸에 */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- 피드는 당분간 숨김, 다시 열 때 쓴다
 function FeedPreview() {
   const { lang, t } = useI18n();
   const { loading } = useAuth();
@@ -457,8 +459,9 @@ export function HomeView() {
           <div className="lg:hidden">
             <TodayStats stats={stats} />
           </div>
+          {/* 피드는 당분간 숨기고 그 자리에 최근 QT */}
           <div className="pt-6 lg:pt-0">
-            <FeedPreview />
+            <QtPreview />
           </div>
         </div>
         <aside className="space-y-6 pt-6 lg:pt-0">

@@ -1,0 +1,494 @@
+'use client';
+
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { api } from '@/lib/api';
+import { BOOK_CHAPTERS, bookName } from '@/lib/books';
+import { useErrorText, useI18n } from '@/lib/i18n-context';
+
+export interface QtSummary {
+  id: string;
+  reference: string;
+  title: string;
+  written: boolean;
+  createdAt: string;
+}
+
+export interface Qt {
+  id: string;
+  reference: string;
+  book: number;
+  chapter: number;
+  verseFrom: number;
+  verseTo: number;
+  versionCode: string;
+  verses: { verse: number; text: string }[];
+  title: string;
+  commentary: string;
+  questions: string[];
+  answers: string[];
+  reflection: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const MAX_VERSES = 30;
+const selectClass = 'h-11 w-full rounded-lg border border-rule bg-sheet px-3 text-[15px]';
+const textareaClass = 'block w-full resize-y rounded-xl border border-rule bg-sheet px-4 py-3 text-[16px] leading-[1.7] focus:border-indigo focus:outline-none';
+
+function useDate() {
+  const { lang } = useI18n();
+  return (value: string) => new Date(value).toLocaleDateString(lang === 'ko' ? 'ko-KR' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
+}
+
+function QtRow({ qt }: { qt: QtSummary }) {
+  const { lang, t } = useI18n();
+  const date = useDate();
+  return (
+    <li>
+      <Link href={`/${lang}/qt/${qt.id}`} className="flex items-center gap-4 py-4 hover:bg-sheet sm:px-2">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[16px] font-semibold">{qt.title || qt.reference}</p>
+          <p className="mt-0.5 truncate text-sm text-ink-soft">
+            {qt.reference} · {date(qt.createdAt)}
+          </p>
+        </div>
+        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${qt.written ? 'bg-indigo-soft text-indigo' : 'bg-surface text-ink-soft'}`}>
+          {qt.written ? t.qt.written : t.qt.notWritten}
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+/** QT 목록 — 최근 순, 30개씩 더 보기 */
+export function QtListView() {
+  const { lang, t } = useI18n();
+  const errorText = useErrorText();
+  const [qts, setQts] = useState<QtSummary[] | null>(null);
+  const [more, setMore] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(
+    (before?: string) =>
+      api<{ qts: QtSummary[] }>('GET', `/qts${before ? `?before=${before}` : ''}`)
+        .then(result => {
+          setQts(list => (before ? [...(list ?? []), ...result.qts] : result.qts));
+          setMore(result.qts.length === 30);
+        })
+        .catch(e => setError(errorText(e))),
+    [errorText],
+  );
+
+  useEffect(() => {
+    void Promise.resolve().then(() => load());
+  }, [load]);
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[28px] font-bold tracking-tight">{t.qt.title}</h1>
+          <p className="mt-2 max-w-xl text-ink-soft break-keep">{t.qt.lead}</p>
+        </div>
+        <Link href={`/${lang}/qt/new`} className="rounded-xl bg-indigo px-5 py-3 text-[15px] font-semibold text-white">
+          {t.qt.newQt}
+        </Link>
+      </div>
+
+      {error && (
+        <p className="mt-8 text-sm text-seal" role="alert">
+          {error}
+        </p>
+      )}
+      {qts === null ? (
+        !error && <p className="mt-10 text-ink-soft">…</p>
+      ) : qts.length === 0 ? (
+        <p className="mt-10 text-ink-soft">{t.qt.empty}</p>
+      ) : (
+        <ul className="mt-8 divide-y divide-rule border-y border-rule">
+          {qts.map(qt => (
+            <QtRow key={qt.id} qt={qt} />
+          ))}
+        </ul>
+      )}
+      {more && qts && (
+        <button onClick={() => load(qts.at(-1)?.id)} className="mt-6 w-full rounded-xl bg-surface py-3 text-sm font-semibold">
+          …
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** 새 QT — 지난 QT 다음 본문을 골라 두고, 권 · 장 · 절을 바꿀 수 있다 */
+export function QtNewView() {
+  const { lang, t } = useI18n();
+  const errorText = useErrorText();
+  const router = useRouter();
+  const [book, setBook] = useState<number | null>(null);
+  const [chapter, setChapter] = useState(1);
+  const [verseCount, setVerseCount] = useState(0);
+  const [from, setFrom] = useState(1);
+  const [to, setTo] = useState(1);
+  const [suggested, setSuggested] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api<{ book: number; chapter: number; verseFrom: number; verseTo: number; verseCount: number }>('GET', '/qts/suggestion')
+      .then(s => {
+        setBook(s.book);
+        setChapter(s.chapter);
+        setVerseCount(s.verseCount);
+        setFrom(s.verseFrom);
+        setTo(s.verseTo);
+        setSuggested(true);
+      })
+      .catch(() => {
+        setBook(40);
+        setChapter(1);
+      });
+  }, []);
+
+  // 권 · 장을 바꾸면 절 수를 다시 읽는다 (추천 직후 첫 로드는 이미 절 수를 안다)
+  const [verses, setVerses] = useState<{ verse: number; text: string }[]>([]);
+  useEffect(() => {
+    if (book === null) return;
+    api<{ verses: { verse: number; text: string }[] }>('GET', `/bible/versions/NKRV/books/${book}/chapters/${chapter}`)
+      .then(r => {
+        setVerses(r.verses);
+        setVerseCount(r.verses.length);
+      })
+      .catch(() => setVerses([]));
+  }, [book, chapter]);
+
+  const changeBook = (value: number) => {
+    setBook(value);
+    setChapter(1);
+    setFrom(1);
+    setTo(15);
+    setSuggested(false);
+  };
+  const changeChapter = (value: number) => {
+    setChapter(value);
+    setFrom(1);
+    setTo(15);
+    setSuggested(false);
+  };
+
+  // 장의 절 수 · 30절 제한에 맞춘 끝 절
+  const end = Math.max(from, Math.min(to, verseCount || to, from + MAX_VERSES - 1));
+  const picked = verses.filter(v => v.verse >= from && v.verse <= end);
+
+  const create = async () => {
+    if (book === null) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const qt = await api<Qt>('POST', '/qts', { book, chapter, verseFrom: from, verseTo: end });
+      router.push(`/${lang}/qt/${qt.id}`);
+    } catch (e) {
+      setError(errorText(e));
+      setBusy(false);
+    }
+  };
+
+  const verseOptions = Array.from({ length: verseCount }, (_, i) => i + 1);
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+      <Link href={`/${lang}/qt`} className="text-sm text-ink-soft hover:text-indigo">
+        ‹ {t.qt.back}
+      </Link>
+      <h1 className="mt-3 text-[28px] font-bold tracking-tight">{t.qt.pickTitle}</h1>
+      {suggested && <p className="mt-2 text-ink-soft">{t.qt.suggested}</p>}
+
+      {book !== null && (
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <label className="col-span-2 text-sm font-medium sm:col-span-1">
+            {t.qt.book}
+            <select value={book} onChange={e => changeBook(Number(e.target.value))} className={`${selectClass} mt-1.5`} disabled={busy}>
+              {BOOK_CHAPTERS.map((_, i) => (
+                <option key={i + 1} value={i + 1}>
+                  {bookName(i + 1, lang)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="col-span-2 text-sm font-medium sm:col-span-1">
+            {t.qt.chapter}
+            <select value={chapter} onChange={e => changeChapter(Number(e.target.value))} className={`${selectClass} mt-1.5`} disabled={busy}>
+              {Array.from({ length: BOOK_CHAPTERS[book - 1] }, (_, i) => (
+                <option key={i + 1} value={i + 1}>
+                  {i + 1}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm font-medium">
+            {t.qt.from}
+            <select
+              value={from}
+              onChange={e => {
+                const value = Number(e.target.value);
+                setFrom(value);
+                if (to < value || to - value + 1 > MAX_VERSES) setTo(Math.min(value + 14, verseCount));
+              }}
+              className={`${selectClass} mt-1.5`}
+              disabled={busy}
+            >
+              {verseOptions.map(v => (
+                <option key={v} value={v}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm font-medium">
+            {t.qt.to}
+            <select value={end} onChange={e => setTo(Number(e.target.value))} className={`${selectClass} mt-1.5`} disabled={busy}>
+              {verseOptions
+                .filter(v => v >= from && v - from + 1 <= MAX_VERSES)
+                .map(v => (
+                  <option key={v} value={v}>
+                    {v}
+                  </option>
+                ))}
+            </select>
+          </label>
+        </div>
+      )}
+      <p className="mt-2 text-xs text-ink-soft">{t.qt.maxVerses}</p>
+
+      {picked.length > 0 && (
+        <div className="mt-6 max-h-72 overflow-y-auto rounded-2xl bg-sheet px-5 py-4 text-[15px] leading-[1.8]">
+          <p className="mb-2 text-sm font-semibold text-indigo">
+            {book !== null && `${bookName(book, lang)} ${chapter}:${from}${end > from ? `-${end}` : ''}`}
+          </p>
+          {picked.map(v => (
+            <p key={v.verse}>
+              <sup className="mr-1 text-ink-soft">{v.verse}</sup>
+              {v.text}
+            </p>
+          ))}
+        </div>
+      )}
+
+      {error && (
+        <p className="mt-6 text-sm text-seal" role="alert">
+          {error}
+        </p>
+      )}
+      <button
+        onClick={create}
+        disabled={busy || book === null || picked.length === 0}
+        className="mt-8 h-[52px] w-full rounded-xl bg-indigo text-[16px] font-semibold text-white disabled:opacity-60"
+      >
+        {busy ? t.qt.generating : t.qt.generate}
+      </button>
+    </div>
+  );
+}
+
+/** QT 하나 — 본문 · 해설 · 묵상 질문, 질문마다 내 답과 생각 정리를 적어 저장한다 */
+export function QtDetailView() {
+  const { lang, t } = useI18n();
+  const errorText = useErrorText();
+  const router = useRouter();
+  const date = useDate();
+  const { id } = useParams<{ id: string }>();
+  const [qt, setQt] = useState<Qt | null>(null);
+  const [answers, setAnswers] = useState<string[]>([]);
+  const [reflection, setReflection] = useState('');
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api<Qt>('GET', `/qts/${id}`)
+      .then(result => {
+        setQt(result);
+        setAnswers(result.questions.map((_, i) => result.answers[i] ?? ''));
+        setReflection(result.reflection);
+      })
+      .catch(e => setError(errorText(e)));
+  }, [id, errorText]);
+
+  const dirty = useMemo(
+    () => !!qt && (reflection !== qt.reflection || answers.some((answer, i) => answer !== (qt.answers[i] ?? ''))),
+    [qt, answers, reflection],
+  );
+
+  // 저장하지 않고 나가려 하면 브라우저가 한 번 묻는다
+  useEffect(() => {
+    if (!dirty) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [dirty]);
+
+  const save = async () => {
+    setStatus('saving');
+    setError(null);
+    try {
+      const result = await api<Qt>('PUT', `/qts/${id}`, { answers, reflection });
+      setQt(result);
+      setStatus('saved');
+    } catch (e) {
+      setError(errorText(e));
+      setStatus('idle');
+    }
+  };
+
+  const remove = async () => {
+    if (!window.confirm(t.qt.confirmDelete)) return;
+    try {
+      await api('DELETE', `/qts/${id}`);
+      router.replace(`/${lang}/qt`);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  if (!qt) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-24 text-center sm:px-6">
+        {error ? (
+          <p className="text-seal" role="alert">
+            {error}
+          </p>
+        ) : (
+          <p className="text-ink-soft">…</p>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+      <Link href={`/${lang}/qt`} className="text-sm text-ink-soft hover:text-indigo">
+        ‹ {t.qt.back}
+      </Link>
+      <p className="mt-4 text-sm text-ink-soft">{date(qt.createdAt)}</p>
+      <h1 className="mt-1 text-[28px] font-bold tracking-tight break-keep">{qt.title || qt.reference}</h1>
+      <p className="mt-1 font-semibold text-indigo">{qt.reference}</p>
+
+      <section className="mt-8 rounded-2xl bg-indigo-soft px-6 py-6 sm:px-8">
+        <h2 className="text-sm font-semibold text-indigo">{t.qt.passage}</h2>
+        <div className="mt-3 space-y-1 text-[17px] leading-[1.85]">
+          {qt.verses.map(v => (
+            <p key={v.verse}>
+              <sup className="mr-1.5 text-ink-soft">{v.verse}</sup>
+              {v.text}
+            </p>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-10">
+        <h2 className="text-lg font-bold">{t.qt.commentary}</h2>
+        <div className="mt-3 space-y-4 text-[16px] leading-[1.85] break-keep">
+          {qt.commentary.split(/\n\s*\n/).map((paragraph, i) => (
+            <p key={i} className="whitespace-pre-line">
+              {paragraph.trim()}
+            </p>
+          ))}
+        </div>
+        <p className="mt-4 text-xs text-ink-soft">{t.qt.aiNote}</p>
+      </section>
+
+      <section className="mt-12">
+        <h2 className="text-lg font-bold">{t.qt.questions}</h2>
+        <ol className="mt-4 space-y-7">
+          {qt.questions.map((question, i) => (
+            <li key={i}>
+              <label htmlFor={`answer-${i}`} className="flex gap-2 text-[16px] font-semibold leading-[1.6] break-keep">
+                <span className="text-indigo">{i + 1}.</span>
+                <span>{question}</span>
+              </label>
+              <textarea
+                id={`answer-${i}`}
+                rows={4}
+                maxLength={3000}
+                value={answers[i] ?? ''}
+                onChange={e => {
+                  setAnswers(list => list.map((answer, j) => (j === i ? e.target.value : answer)));
+                  setStatus('idle');
+                }}
+                placeholder={t.qt.answerPlaceholder}
+                className={`${textareaClass} mt-3`}
+              />
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="mt-12">
+        <label htmlFor="reflection" className="text-lg font-bold">
+          {t.qt.reflection}
+        </label>
+        <textarea
+          id="reflection"
+          rows={8}
+          maxLength={5000}
+          value={reflection}
+          onChange={e => {
+            setReflection(e.target.value);
+            setStatus('idle');
+          }}
+          placeholder={t.qt.reflectionPlaceholder}
+          className={`${textareaClass} mt-3`}
+        />
+      </section>
+
+      {/* 저장 버튼은 화면 아래에 붙여 둔다 (모바일은 탭 위) */}
+      <div className="sticky bottom-20 z-10 mt-8 flex items-center justify-end gap-4 rounded-2xl border border-rule bg-paper/95 px-4 py-3 backdrop-blur sm:bottom-4">
+        <p className="mr-auto text-sm text-ink-soft" role="status">
+          {error ? <span className="text-seal">{error}</span> : status === 'saved' && !dirty ? t.qt.saved : dirty ? t.qt.unsaved : ''}
+        </p>
+        <button onClick={save} disabled={status === 'saving' || !dirty} className="h-11 rounded-xl bg-indigo px-6 text-[15px] font-semibold text-white disabled:opacity-50">
+          {status === 'saving' ? t.qt.saving : t.qt.save}
+        </button>
+      </div>
+
+      <button onClick={remove} className="mt-10 text-sm text-ink-soft underline-offset-4 hover:text-seal hover:underline">
+        {t.qt.delete}
+      </button>
+    </div>
+  );
+}
+
+/** 홈 — 최근 QT 3개와 새 QT 버튼 */
+export function QtPreview() {
+  const { lang, t } = useI18n();
+  const [qts, setQts] = useState<QtSummary[] | null>(null);
+
+  useEffect(() => {
+    api<{ qts: QtSummary[] }>('GET', '/qts')
+      .then(result => setQts(result.qts.slice(0, 3)))
+      .catch(() => setQts([]));
+  }, []);
+
+  return (
+    <section>
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-bold">{t.qt.recent}</h2>
+        <Link href={`/${lang}/qt`} className="text-sm text-ink-soft hover:text-indigo">
+          {t.qt.seeAll} ›
+        </Link>
+      </div>
+      {qts && qts.length > 0 && (
+        <ul className="mt-3 divide-y divide-rule border-y border-rule">
+          {qts.map(qt => (
+            <QtRow key={qt.id} qt={qt} />
+          ))}
+        </ul>
+      )}
+      {qts && qts.length === 0 && <p className="mt-3 text-ink-soft">{t.qt.empty}</p>}
+      <Link href={`/${lang}/qt/new`} className="mt-4 flex h-12 items-center justify-center rounded-xl bg-indigo text-[15px] font-semibold text-white">
+        {t.qt.newQt}
+      </Link>
+    </section>
+  );
+}

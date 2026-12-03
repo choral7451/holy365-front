@@ -15,7 +15,7 @@ interface Slide {
 /** 슬라이드 내용은 사전(i18n.home.banners)에서, 모양은 여기서. 이미지 배너로 바꿀 땐 이 목록에 image 를 추가하면 된다 */
 const SLIDES: Slide[] = [
   { key: 'challenge', href: '/bible', mark: '365', className: 'bg-indigo text-white' },
-  { key: 'church', href: '/friends', mark: '+', className: 'bg-[#0b2a66] text-white' },
+  { key: 'qt', href: '/qt', mark: 'QT', className: 'bg-[#0b2a66] text-white' },
   { key: 'dew', href: '/me', mark: '◦◦◦', className: 'bg-indigo-soft text-indigo' },
 ];
 
