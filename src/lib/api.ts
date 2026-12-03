@@ -104,7 +104,11 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
   }
 }
 
-export const publicApi = raw;
+/**
+ * 예전엔 토큰 없이 부르던 공개 API — 이제 서버가 로그인 API 말고는 모두 승인된 토큰을 요구하므로 api 와 같다.
+ * (로그인 API 에 토큰이 붙어도 서버는 무시한다)
+ */
+export const publicApi = api;
 
 /** 파일 올리기 (multipart) — 토큰을 붙이고, 만료됐으면 한 번 재발급해 다시 보낸다 */
 export async function uploadForm<T>(path: string, form: FormData): Promise<T> {

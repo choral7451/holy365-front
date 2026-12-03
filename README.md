@@ -15,6 +15,8 @@ pnpm dev                      # http://localhost:3000 → /ko 또는 /en 로 이
 
 - `src/app/[lang]/` — 서비스 언어(ko · en)별 라우트. 언어 없는 주소는 `src/proxy.ts` 가 쿠키·브라우저 언어로 보낸다.
   - `/` 소개 + 바로 쳐 보는 필사 체험 · `/bible` 번역본·권·장 선택 · `/write/{version}/{book}/{chapter}` 필사 · `/me` 진행 현황 · `/settings`
+  - `/qt` QT 목록 · `/qt/new` 본문 고르기 → GPT 해설 · 묵상 질문 · `/qt/{id}` 질문마다 내 답 + 생각 정리 저장
+  - 피드 · 친구는 당분간 메뉴에서 숨김 (주소로는 열린다)
   - `/login` (구글 로그인만) · `/auth/callback/google`
   - **로그인한(승인된) 사람만 쓸 수 있다** — `src/components/auth-gate.tsx` 가 첫 화면을 포함한 모든 화면을 막고 로그인 화면으로 보낸다 (로그인하지 않으면 로그인 화면 말고는 아무것도 보이지 않는다 — 서버 API 도 로그인 API 말고는 전부 승인된 토큰을 요구한다).
   - 처음 로그인하면 가입 신청만 되고(승인 대기) 관리자가 `/admin` 에서 승인해야 로그인된다. 첫 관리자는 서버 환경변수 `HOLY365_ADMIN_EMAILS`.
