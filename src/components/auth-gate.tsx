@@ -8,8 +8,8 @@ import { useI18n } from '@/lib/i18n-context';
 import { useHydrated } from '@/lib/use-hydrated';
 import { safeNext } from '@/components/auth-form';
 
-/** 로그인하지 않아도 열리는 화면 — 로그인 · 소셜 콜백 · 약관 · 개인정보처리방침 · 고객지원 */
-const PUBLIC_PATHS = ['/login', '/auth/callback', '/terms', '/privacy', '/support'];
+/** 로그인하지 않아도 열리는 화면 — 로그인과 소셜 콜백뿐. 그 밖의 모든 화면(약관 포함)은 로그인해야 보인다 */
+const PUBLIC_PATHS = ['/login', '/auth/callback'];
 
 export function isPublicPath(pathname: string, lang: string): boolean {
   const rest = pathname.slice(`/${lang}`.length);

@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useI18n } from '@/lib/i18n-context';
 import { SocialButtons } from '@/components/social-buttons';
@@ -10,7 +9,7 @@ export function safeNext(value: string | null, lang: string): string {
   return value && value.startsWith(`/${lang}/`) && !value.startsWith('//') ? value : `/${lang}/bible`;
 }
 
-/** 가입·로그인은 소셜로만 — 처음이면 자동으로 가입된다 */
+/** 로그인은 구글로만 — 처음이면 가입 신청이 접수되고, 관리자가 승인해야 들어올 수 있다 */
 export function AuthForm() {
   const { lang, t } = useI18n();
   const next = safeNext(useSearchParams().get('next'), lang);
@@ -22,15 +21,6 @@ export function AuthForm() {
       <div className="mt-10">
         <SocialButtons next={next} />
       </div>
-      <p className="mt-8 text-center text-xs leading-relaxed text-ink-soft break-keep">{t.auth.terms}</p>
-      <p className="mt-2 flex justify-center gap-4 text-xs">
-        <Link href={`/${lang}/terms`} className="text-indigo">
-          {lang === 'en' ? 'Terms' : '이용약관'}
-        </Link>
-        <Link href={`/${lang}/privacy`} className="text-indigo">
-          {lang === 'en' ? 'Privacy' : '개인정보처리방침'}
-        </Link>
-      </p>
     </div>
   );
 }
