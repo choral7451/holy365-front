@@ -14,6 +14,8 @@ export interface User {
   locale: 'ko' | 'en';
   church: { id: string; name: string; region: string; memberCount: number } | null;
   profilePublic: boolean;
+  /** pending(승인 대기) · user · admin — 승인된 사람만 로그인된다 */
+  role: 'pending' | 'user' | 'admin';
   createdAt: string;
 }
 
@@ -78,7 +80,8 @@ function refreshTokens(): Promise<Tokens | null> {
       writeTokens(next);
       return next;
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) writeTokens(null);
+      // 401: 세션 만료 · 403(AUTH-013): 승인이 해제됨 — 둘 다 로그아웃
+      if (error instanceof ApiError && (error.status === 401 || error.code === 'HOLY365-AUTH-013')) writeTokens(null);
       return null;
     } finally {
       setTimeout(() => (refreshing = null), 0);

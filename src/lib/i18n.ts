@@ -9,7 +9,7 @@ export function isLocale(value: string): value is Locale {
 
 const ko = {
   brand: 'HOLY365',
-  nav: { home: '홈', bible: '성경', feed: '피드', friends: '친구', progress: '내 필사', settings: '설정', login: '로그인', logout: '로그아웃' },
+  nav: { home: '홈', bible: '성경', feed: '피드', friends: '친구', progress: '내 필사', settings: '설정', admin: '사용자 승인', login: '로그인', logout: '로그아웃' },
   home: {
     title: '말씀을 손끝으로 옮겨 적습니다',
     lead: '본문을 따라 한 글자씩 입력하면 필사가 기록됩니다. 어디까지 썼는지, 몇 번 완주했는지 언제든 이어서 볼 수 있어요.',
@@ -55,7 +55,8 @@ const ko = {
   },
   auth: {
     loginTitle: '로그인',
-    loginLead: '처음이라면 자동으로 가입됩니다.',
+    loginLead: '승인된 사용자만 이용할 수 있습니다. 처음이라면 로그인하면 가입 신청이 접수됩니다.',
+    checking: '로그인 상태를 확인하는 중입니다…',
     google: 'Google로 계속하기',
     kakao: '카카오로 계속하기',
     naver: '네이버로 계속하기',
@@ -63,6 +64,19 @@ const ko = {
     callback: '로그인하는 중입니다…',
     stateMismatch: '로그인 요청이 만료됐습니다. 다시 시도해 주세요.',
     backToLogin: '로그인 화면으로',
+  },
+  admin: {
+    title: '사용자 승인',
+    lead: '승인한 사람만 로그인할 수 있습니다. 승인을 해제하면 바로 로그아웃됩니다.',
+    pending: '승인 대기',
+    user: '승인됨',
+    admin: '관리자',
+    approve: '승인',
+    revoke: '승인 해제',
+    makeAdmin: '관리자로',
+    me: '나',
+    empty: '가입한 사람이 없습니다.',
+    joined: '{date} 가입',
   },
   bible: {
     title: '성경',
@@ -252,6 +266,10 @@ const ko = {
     'HOLY365-AUTH-009': '소셜 로그인에 실패했습니다. 다시 시도해 주세요.',
     'HOLY365-AUTH-010': '로그인이 만료됐습니다. 다시 로그인해 주세요.',
     'HOLY365-AUTH-012': '개발용 로그인이 꺼져 있습니다.',
+    'HOLY365-AUTH-013': '가입 신청이 접수됐습니다. 관리자가 승인하면 로그인할 수 있습니다.',
+    'HOLY365-AUTH-014': '관리자만 할 수 있습니다.',
+    'HOLY365-AUTH-015': '역할을 다시 골라 주세요.',
+    'HOLY365-AUTH-016': '내 역할은 바꿀 수 없습니다.',
     'HOLY365-BIBLE-002': '본문을 찾을 수 없습니다.',
     'HOLY365-SOCIAL-001': '비공개 프로필입니다.',
     'HOLY365-FEED-001': '글, 사진, 성경 구절 중 하나는 넣어 주세요.',
@@ -274,7 +292,7 @@ export type Dictionary = typeof ko;
 
 const en: Dictionary = {
   brand: 'HOLY365',
-  nav: { home: 'Home', bible: 'Bible', feed: 'Feed', friends: 'Friends', progress: 'My progress', settings: 'Settings', login: 'Log in', logout: 'Log out' },
+  nav: { home: 'Home', bible: 'Bible', feed: 'Feed', friends: 'Friends', progress: 'My progress', settings: 'Settings', admin: 'Approvals', login: 'Log in', logout: 'Log out' },
   home: {
     title: 'Copy Scripture, letter by letter',
     lead: 'Type along with the text and every verse you copy is saved. See where you left off and how many times you have finished, anytime.',
@@ -320,7 +338,8 @@ const en: Dictionary = {
   },
   auth: {
     loginTitle: 'Log in',
-    loginLead: 'New here? Your account is created automatically.',
+    loginLead: 'Only approved users can sign in. New here? Logging in sends a request for approval.',
+    checking: 'Checking your session…',
     google: 'Continue with Google',
     kakao: 'Continue with Kakao',
     naver: 'Continue with NAVER',
@@ -328,6 +347,19 @@ const en: Dictionary = {
     callback: 'Logging you in…',
     stateMismatch: 'This login request expired. Please try again.',
     backToLogin: 'Back to log in',
+  },
+  admin: {
+    title: 'Approvals',
+    lead: 'Only approved people can log in. Revoking approval logs them out.',
+    pending: 'Pending',
+    user: 'Approved',
+    admin: 'Admin',
+    approve: 'Approve',
+    revoke: 'Revoke',
+    makeAdmin: 'Make admin',
+    me: 'You',
+    empty: 'No one has signed up yet.',
+    joined: 'Joined {date}',
   },
   bible: {
     title: 'Bible',
@@ -517,6 +549,10 @@ const en: Dictionary = {
     'HOLY365-AUTH-009': 'Social login failed. Please try again.',
     'HOLY365-AUTH-010': 'Your session expired. Please log in again.',
     'HOLY365-AUTH-012': 'Dev login is turned off.',
+    'HOLY365-AUTH-013': 'Your request has been received. You can log in once an admin approves it.',
+    'HOLY365-AUTH-014': 'Only admins can do this.',
+    'HOLY365-AUTH-015': 'Please choose a role again.',
+    'HOLY365-AUTH-016': 'You can’t change your own role.',
     'HOLY365-BIBLE-002': 'Text not found.',
     'HOLY365-SOCIAL-001': 'This profile is private.',
     'HOLY365-FEED-001': 'Add text, a photo or a Bible verse.',

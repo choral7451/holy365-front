@@ -45,8 +45,13 @@ export function UserMenu() {
           <Link role="menuitem" href={`/${lang}/settings`} onClick={() => setOpen(false)} className={item}>
             {t.nav.settings}
           </Link>
+          {user.role === 'admin' && (
+            <Link role="menuitem" href={`/${lang}/admin`} onClick={() => setOpen(false)} className={item}>
+              {t.nav.admin}
+            </Link>
+          )}
           <div className="h-px bg-rule" />
-          <button role="menuitem" onClick={() => signOut().then(() => router.push(`/${lang}`))} className={`${item} text-ink-soft`}>
+          <button role="menuitem" onClick={() => signOut().then(() => router.push(`/${lang}/login`))} className={`${item} text-ink-soft`}>
             {t.nav.logout}
           </button>
         </div>

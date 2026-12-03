@@ -168,13 +168,18 @@ export function SettingsView() {
       <Section title={t.settings.account}>
         <p className="text-ink-soft">{fill(t.settings.loggedInWith, { provider: PROVIDER_NAMES[user.provider] ?? user.provider })}</p>
         {user.email && <p className="mt-1 text-ink-soft">{user.email}</p>}
-        <button onClick={() => signOut().then(() => router.push(`/${lang}`))} className="mt-4 rounded-lg bg-surface px-4 py-2 text-sm font-semibold">
+        <button onClick={() => signOut().then(() => router.push(`/${lang}/login`))} className="mt-4 rounded-lg bg-surface px-4 py-2 text-sm font-semibold">
           {t.nav.logout}
         </button>
       </Section>
 
       <Section title={lang === 'en' ? 'Help' : '도움말'}>
         <div className="flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
+          {user?.role === 'admin' && (
+            <Link href={`/${lang}/admin`} className="font-semibold text-indigo">
+              {t.nav.admin}
+            </Link>
+          )}
           <Link href={`/${lang}/support`} className="text-indigo">
             {lang === 'en' ? 'Contact us' : '문의하기'}
           </Link>

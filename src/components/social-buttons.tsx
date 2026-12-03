@@ -6,9 +6,8 @@ import { publicApi, type Tokens, type User } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { useI18n, useErrorText } from '@/lib/i18n-context';
 
+/** 로그인은 구글만 (카카오 · 네이버는 뺐다) */
 const PROVIDERS = [
-  { id: 'kakao', className: 'bg-[#FEE500] text-[#191919]', mark: <path d="M12 4C7 4 3 7.1 3 11c0 2.5 1.7 4.7 4.2 5.9l-1 3.6c-.1.3.3.6.6.4l4.2-2.8h1C17 18 21 14.9 21 11s-4-7-9-7z" fill="currentColor" /> },
-  { id: 'naver', className: 'bg-[#03C75A] text-white', mark: <path d="M14.6 12.4 9.2 4.5H4.5v15h4.9v-7.9l5.4 7.9h4.7v-15h-4.9z" fill="currentColor" /> },
   {
     id: 'google',
     className: 'bg-paper text-ink border border-rule',

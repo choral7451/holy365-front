@@ -6,6 +6,7 @@ import { dictionaries, ENABLED_LOCALES, isLocale } from '@/lib/i18n';
 import { I18nProvider } from '@/lib/i18n-context';
 import { AuthProvider } from '@/lib/auth-context';
 import { Header, TabBar } from '@/components/header';
+import { AuthGate } from '@/components/auth-gate';
 import '../globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
@@ -31,14 +32,22 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[la
       <body className="min-h-dvh">
         <I18nProvider lang={lang}>
           <AuthProvider>
-            <Suspense fallback={<div className="h-16" />}>
-              <Header />
-            </Suspense>
-            <main className="pb-20 sm:pb-0">
-              <Suspense>{children}</Suspense>
-            </main>
+            {/* 로그인한(승인된) 사람만 화면을 쓸 수 있다 — 로그인 전에는 로그인 · 약관 화면만 */}
             <Suspense>
-              <TabBar />
+              <AuthGate
+                chrome={
+                  <Suspense fallback={<div className="h-16" />}>
+                    <Header />
+                  </Suspense>
+                }
+                tabBar={
+                  <Suspense>
+                    <TabBar />
+                  </Suspense>
+                }
+              >
+                <Suspense>{children}</Suspense>
+              </AuthGate>
             </Suspense>
           </AuthProvider>
         </I18nProvider>

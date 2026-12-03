@@ -37,8 +37,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void Promise.resolve().then(load);
     // 다른 탭에서 로그인·로그아웃하면 따라간다
     const onStorage = (event: StorageEvent) => event.key === 'holy365.tokens' && load();
+    // 이 탭에서 토큰이 지워지면(재발급 실패 · 승인 해제) 바로 로그아웃 상태로 — 그러면 로그인 게이트가 로그인 화면으로 보낸다
+    const onTokens = () => !readTokens() && setUser(null);
     window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    window.addEventListener('holy365:tokens', onTokens);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('holy365:tokens', onTokens);
+    };
   }, [load]);
 
   const signIn = useCallback((result: { user: User; tokens: Tokens }) => {
