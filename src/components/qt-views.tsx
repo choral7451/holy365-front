@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api } from '@/lib/api';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { api, uploadForm } from '@/lib/api';
 import { BOOK_CHAPTERS, bookName } from '@/lib/books';
 import { useErrorText, useI18n } from '@/lib/i18n-context';
 
@@ -29,11 +29,14 @@ export interface Qt {
   questions: string[];
   answers: string[];
   reflection: string;
+  /** 서버가 사진을 지원하기 전 응답에는 없을 수 있다 */
+  images?: string[];
   createdAt: string;
   updatedAt: string;
 }
 
 const MAX_VERSES = 30;
+const MAX_IMAGES = 6;
 const selectClass = 'h-11 w-full rounded-lg border border-rule bg-sheet px-3 text-[15px]';
 const textareaClass = 'block w-full resize-y rounded-xl border border-rule bg-sheet px-4 py-3 text-[16px] leading-[1.7] focus:border-indigo focus:outline-none';
 
@@ -302,6 +305,9 @@ export function QtDetailView() {
   const [qt, setQt] = useState<Qt | null>(null);
   const [answers, setAnswers] = useState<string[]>([]);
   const [reflection, setReflection] = useState('');
+  const [images, setImages] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [error, setError] = useState<string | null>(null);
 
@@ -311,13 +317,18 @@ export function QtDetailView() {
         setQt(result);
         setAnswers(result.questions.map((_, i) => result.answers[i] ?? ''));
         setReflection(result.reflection);
+        setImages(result.images ?? []);
       })
       .catch(e => setError(errorText(e)));
   }, [id, errorText]);
 
   const dirty = useMemo(
-    () => !!qt && (reflection !== qt.reflection || answers.some((answer, i) => answer !== (qt.answers[i] ?? ''))),
-    [qt, answers, reflection],
+    () =>
+      !!qt &&
+      (reflection !== qt.reflection ||
+        answers.some((answer, i) => answer !== (qt.answers[i] ?? '')) ||
+        images.join('\n') !== (qt.images ?? []).join('\n')),
+    [qt, answers, reflection, images],
   );
 
   // 저장하지 않고 나가려 하면 브라우저가 한 번 묻는다
@@ -332,12 +343,32 @@ export function QtDetailView() {
     setStatus('saving');
     setError(null);
     try {
-      const result = await api<Qt>('PUT', `/qts/${id}`, { answers, reflection });
+      const result = await api<Qt>('PUT', `/qts/${id}`, { answers, reflection, images });
       setQt(result);
       setStatus('saved');
     } catch (e) {
       setError(errorText(e));
       setStatus('idle');
+    }
+  };
+
+  /** 고르면 바로 올리고, 받은 주소는 저장할 때 QT 에 붙는다 */
+  const addPhotos = async (files: FileList | null) => {
+    const picked = Array.from(files ?? []).slice(0, MAX_IMAGES - images.length);
+    if (fileRef.current) fileRef.current.value = '';
+    if (!picked.length) return;
+    setUploading(true);
+    setError(null);
+    try {
+      const form = new FormData();
+      picked.forEach(file => form.append('files', file));
+      const { urls } = await uploadForm<{ urls: string[] }>('/qts/images', form);
+      setImages(list => [...list, ...urls].slice(0, MAX_IMAGES));
+      setStatus('idle');
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -442,8 +473,59 @@ export function QtDetailView() {
         />
       </section>
 
+      <section className="mt-12">
+        <h2 className="text-lg font-bold">{t.qt.photos}</h2>
+        <p className="mt-1 text-sm text-ink-soft">{t.qt.photosHint}</p>
+        <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+          {images.map(src => (
+            <div key={src} className="relative aspect-square overflow-hidden rounded-xl bg-indigo-soft">
+              <a href={src} target="_blank" rel="noreferrer" className="block h-full w-full">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={src} alt={t.qt.photoAlt} loading="lazy" className="h-full w-full object-cover" />
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  setImages(list => list.filter(url => url !== src));
+                  setStatus('idle');
+                }}
+                aria-label={t.qt.removePhoto}
+                className="absolute top-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/75"
+              >
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.5} aria-hidden>
+                  <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
+                </svg>
+              </button>
+            </div>
+          ))}
+          {images.length < MAX_IMAGES && (
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              disabled={uploading}
+              className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-rule text-sm text-ink-soft hover:border-indigo hover:text-indigo disabled:opacity-60"
+            >
+              {uploading ? (
+                <span className="animate-pulse">{t.qt.uploading}</span>
+              ) : (
+                <>
+                  <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
+                    <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+                  </svg>
+                  {t.qt.addPhoto}
+                  <span className="text-xs">
+                    {images.length}/{MAX_IMAGES}
+                  </span>
+                </>
+              )}
+            </button>
+          )}
+        </div>
+        <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={e => addPhotos(e.target.files)} />
+      </section>
+
       <div className="mt-8">
-        <button onClick={save} disabled={status === 'saving' || !dirty} className="h-[52px] w-full rounded-xl bg-indigo text-[16px] font-semibold text-white disabled:opacity-50">
+        <button onClick={save} disabled={status === 'saving' || uploading || !dirty} className="h-[52px] w-full rounded-xl bg-indigo text-[16px] font-semibold text-white disabled:opacity-50">
           {status === 'saving' ? t.qt.saving : status === 'saved' && !dirty ? t.qt.saved : t.qt.save}
         </button>
         <p className="mt-2 min-h-5 text-center text-sm" role="status">
