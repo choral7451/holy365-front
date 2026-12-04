@@ -442,17 +442,16 @@ export function QtDetailView() {
         />
       </section>
 
-      {/* 저장 버튼은 화면 아래에 붙여 둔다 (모바일은 탭 위) */}
-      <div className="sticky bottom-20 z-10 mt-8 flex items-center justify-end gap-4 rounded-2xl border border-rule bg-paper/95 px-4 py-3 backdrop-blur sm:bottom-4">
-        <p className="mr-auto text-sm text-ink-soft" role="status">
-          {error ? <span className="text-seal">{error}</span> : status === 'saved' && !dirty ? t.qt.saved : dirty ? t.qt.unsaved : ''}
-        </p>
-        <button onClick={save} disabled={status === 'saving' || !dirty} className="h-11 rounded-xl bg-indigo px-6 text-[15px] font-semibold text-white disabled:opacity-50">
-          {status === 'saving' ? t.qt.saving : t.qt.save}
+      <div className="mt-8">
+        <button onClick={save} disabled={status === 'saving' || !dirty} className="h-[52px] w-full rounded-xl bg-indigo text-[16px] font-semibold text-white disabled:opacity-50">
+          {status === 'saving' ? t.qt.saving : status === 'saved' && !dirty ? t.qt.saved : t.qt.save}
         </button>
+        <p className="mt-2 min-h-5 text-center text-sm" role="status">
+          {error ? <span className="text-seal">{error}</span> : dirty ? <span className="text-ink-soft">{t.qt.unsaved}</span> : null}
+        </p>
       </div>
 
-      <button onClick={remove} className="mt-10 text-sm text-ink-soft underline-offset-4 hover:text-seal hover:underline">
+      <button onClick={remove} className="mt-8 text-sm text-ink-soft underline-offset-4 hover:text-seal hover:underline">
         {t.qt.delete}
       </button>
     </div>
