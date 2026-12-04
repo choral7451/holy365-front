@@ -44,7 +44,6 @@ export interface Qt {
   updatedAt: string;
 }
 
-const MAX_VERSES = 40;
 const MAX_IMAGES = 6;
 const selectClass = 'h-11 w-full rounded-lg border border-rule bg-sheet px-3 text-[15px]';
 const textareaClass = 'block w-full resize-y rounded-xl border border-rule bg-sheet px-4 py-3 text-[16px] leading-[1.7] focus:border-indigo focus:outline-none';
@@ -223,13 +222,12 @@ export function QtNewView() {
       }
     }
   }
-  const tooMany = picked.length > MAX_VERSES;
   const crossChapter = chapterTo !== chapter;
   const label =
     book === null ? '' : `${bookName(book, lang)} ${chapter}:${from}${crossChapter ? `-${chapterTo}:${end}` : end > from ? `-${end}` : ''}`;
 
   const create = async () => {
-    if (book === null || tooMany) return;
+    if (book === null) return;
     setBusy(true);
     setError(null);
     try {
@@ -242,8 +240,7 @@ export function QtNewView() {
   };
 
   const numbers = (n: number, min = 1) => Array.from({ length: Math.max(0, n - min + 1) }, (_, i) => min + i);
-  // 끝 장은 시작 장부터 10장 안에서 (40절 제한이라 그 이상은 거의 쓸 일이 없다)
-  const chapterToOptions = numbers(Math.min(lastChapter, chapter + 9), chapter);
+  const chapterToOptions = numbers(lastChapter, chapter);
   const toOptions = numbers(countOf(chapterTo), crossChapter ? 1 : from);
 
   return (
@@ -306,9 +303,7 @@ export function QtNewView() {
           </fieldset>
         </div>
       )}
-      <p className={`mt-2 text-xs ${tooMany ? 'font-semibold text-seal' : 'text-ink-soft'}`} role={tooMany ? 'alert' : undefined}>
-        {tooMany ? t.qt.tooManyVerses.replace('{n}', String(picked.length)) : t.qt.maxVerses}
-      </p>
+      <p className="mt-2 text-xs text-ink-soft">{t.qt.maxVerses}</p>
 
       {picked.length > 0 && (
         <div className="mt-6 max-h-72 overflow-y-auto rounded-2xl bg-sheet px-5 py-4 text-[15px] leading-[1.8]">
@@ -326,7 +321,7 @@ export function QtNewView() {
       )}
       <button
         onClick={create}
-        disabled={busy || book === null || picked.length === 0 || tooMany}
+        disabled={busy || book === null || picked.length === 0}
         className="mt-8 h-[52px] w-full rounded-xl bg-indigo text-[16px] font-semibold text-white disabled:opacity-60"
       >
         {busy ? t.qt.generating : t.qt.generate}
