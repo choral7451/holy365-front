@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, uploadForm } from '@/lib/api';
 import { BOOK_CHAPTERS, bookName } from '@/lib/books';
 import { useErrorText, useI18n } from '@/lib/i18n-context';
@@ -15,15 +15,24 @@ export interface QtSummary {
   createdAt: string;
 }
 
+interface Verse {
+  /** 예전 QT · 한 장짜리 성경 응답에는 없다 */
+  chapter?: number;
+  verse: number;
+  text: string;
+}
+
 export interface Qt {
   id: string;
   reference: string;
   book: number;
   chapter: number;
   verseFrom: number;
+  /** 끝 장 — 서버가 장을 넘는 본문을 지원하기 전 응답에는 없다 */
+  chapterTo?: number;
   verseTo: number;
   versionCode: string;
-  verses: { verse: number; text: string }[];
+  verses: Verse[];
   title: string;
   commentary: string;
   questions: string[];
@@ -35,7 +44,7 @@ export interface Qt {
   updatedAt: string;
 }
 
-const MAX_VERSES = 30;
+const MAX_VERSES = 40;
 const MAX_IMAGES = 6;
 const selectClass = 'h-11 w-full rounded-lg border border-rule bg-sheet px-3 text-[15px]';
 const textareaClass = 'block w-full resize-y rounded-xl border border-rule bg-sheet px-4 py-3 text-[16px] leading-[1.7] focus:border-indigo focus:outline-none';
@@ -125,26 +134,29 @@ export function QtListView() {
   );
 }
 
-/** 새 QT — 지난 QT 다음 본문을 골라 두고, 권 · 장 · 절을 바꿀 수 있다 */
+/** 새 QT — 지난 QT 다음 본문을 골라 두고, 권 · 시작 장:절 · 끝 장:절을 바꿀 수 있다 (장을 넘어도 된다) */
 export function QtNewView() {
   const { lang, t } = useI18n();
   const errorText = useErrorText();
   const router = useRouter();
   const [book, setBook] = useState<number | null>(null);
   const [chapter, setChapter] = useState(1);
-  const [verseCount, setVerseCount] = useState(0);
   const [from, setFrom] = useState(1);
+  const [chapterTo, setChapterTo] = useState(1);
   const [to, setTo] = useState(1);
   const [suggested, setSuggested] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** `${book}:${chapter}` → 그 장의 절 */
+  const [loaded, setLoaded] = useState<Record<string, Verse[]>>({});
+  const requested = useRef(new Set<string>());
 
   useEffect(() => {
-    api<{ book: number; chapter: number; verseFrom: number; verseTo: number; verseCount: number }>('GET', '/qts/suggestion')
+    api<{ book: number; chapter: number; verseFrom: number; verseTo: number }>('GET', '/qts/suggestion')
       .then(s => {
         setBook(s.book);
         setChapter(s.chapter);
-        setVerseCount(s.verseCount);
+        setChapterTo(s.chapter);
         setFrom(s.verseFrom);
         setTo(s.verseTo);
         setSuggested(true);
@@ -152,45 +164,76 @@ export function QtNewView() {
       .catch(() => {
         setBook(40);
         setChapter(1);
+        setChapterTo(1);
+        setTo(15);
       });
   }, []);
 
-  // 권 · 장을 바꾸면 절 수를 다시 읽는다 (추천 직후 첫 로드는 이미 절 수를 안다)
-  const [verses, setVerses] = useState<{ verse: number; text: string }[]>([]);
+  // 시작 장 ~ 끝 장 중 아직 읽지 않은 장의 절을 읽는다
   useEffect(() => {
     if (book === null) return;
-    api<{ verses: { verse: number; text: string }[] }>('GET', `/bible/versions/NKRV/books/${book}/chapters/${chapter}`)
-      .then(r => {
-        setVerses(r.verses);
-        setVerseCount(r.verses.length);
-      })
-      .catch(() => setVerses([]));
-  }, [book, chapter]);
+    for (let c = chapter; c <= chapterTo; c++) {
+      const key = `${book}:${c}`;
+      if (loaded[key] || requested.current.has(key)) continue;
+      requested.current.add(key);
+      api<{ verses: Verse[] }>('GET', `/bible/versions/NKRV/books/${book}/chapters/${c}`)
+        .then(r => setLoaded(map => ({ ...map, [key]: r.verses })))
+        .catch(() => requested.current.delete(key));
+    }
+  }, [book, chapter, chapterTo, loaded]);
+
+  const versesOf = (c: number) => (book === null ? undefined : loaded[`${book}:${c}`]);
+  const countOf = (c: number) => versesOf(c)?.length ?? 0;
+  const lastChapter = book === null ? 1 : BOOK_CHAPTERS[book - 1];
 
   const changeBook = (value: number) => {
     setBook(value);
     setChapter(1);
     setFrom(1);
+    setChapterTo(1);
     setTo(15);
     setSuggested(false);
   };
   const changeChapter = (value: number) => {
     setChapter(value);
     setFrom(1);
+    setChapterTo(value);
     setTo(15);
     setSuggested(false);
   };
+  const changeFrom = (value: number) => {
+    setFrom(value);
+    if (chapterTo === chapter && to < value) setTo(value);
+    setSuggested(false);
+  };
+  const changeChapterTo = (value: number) => {
+    setChapterTo(value);
+    setTo(value === chapter ? Math.max(from, Math.min(to, countOf(value) || to)) : 1);
+    setSuggested(false);
+  };
 
-  // 장의 절 수 · 30절 제한에 맞춘 끝 절
-  const end = Math.max(from, Math.min(to, verseCount || to, from + MAX_VERSES - 1));
-  const picked = verses.filter(v => v.verse >= from && v.verse <= end);
+  // 끝 절은 끝 장의 절 수를 넘지 않게
+  const end = chapterTo === chapter ? Math.max(from, Math.min(to, countOf(chapterTo) || to)) : Math.min(to, countOf(chapterTo) || to);
+  const allLoaded = book !== null && Array.from({ length: chapterTo - chapter + 1 }, (_, i) => chapter + i).every(c => !!versesOf(c));
+  const picked: (Verse & { chapter: number })[] = [];
+  if (allLoaded) {
+    for (let c = chapter; c <= chapterTo; c++) {
+      for (const v of versesOf(c)!) {
+        if ((c > chapter || v.verse >= from) && (c < chapterTo || v.verse <= end)) picked.push({ ...v, chapter: c });
+      }
+    }
+  }
+  const tooMany = picked.length > MAX_VERSES;
+  const crossChapter = chapterTo !== chapter;
+  const label =
+    book === null ? '' : `${bookName(book, lang)} ${chapter}:${from}${crossChapter ? `-${chapterTo}:${end}` : end > from ? `-${end}` : ''}`;
 
   const create = async () => {
-    if (book === null) return;
+    if (book === null || tooMany) return;
     setBusy(true);
     setError(null);
     try {
-      const qt = await api<Qt>('POST', '/qts', { book, chapter, verseFrom: from, verseTo: end });
+      const qt = await api<Qt>('POST', '/qts', { book, chapter, verseFrom: from, chapterTo, verseTo: end });
       router.push(`/${lang}/qt/${qt.id}`);
     } catch (e) {
       setError(errorText(e));
@@ -198,7 +241,10 @@ export function QtNewView() {
     }
   };
 
-  const verseOptions = Array.from({ length: verseCount }, (_, i) => i + 1);
+  const numbers = (n: number, min = 1) => Array.from({ length: Math.max(0, n - min + 1) }, (_, i) => min + i);
+  // 끝 장은 시작 장부터 10장 안에서 (40절 제한이라 그 이상은 거의 쓸 일이 없다)
+  const chapterToOptions = numbers(Math.min(lastChapter, chapter + 9), chapter);
+  const toOptions = numbers(countOf(chapterTo), crossChapter ? 1 : from);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
@@ -209,8 +255,8 @@ export function QtNewView() {
       {suggested && <p className="mt-2 text-ink-soft">{t.qt.suggested}</p>}
 
       {book !== null && (
-        <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <label className="col-span-2 text-sm font-medium sm:col-span-1">
+        <div className="mt-8 space-y-4">
+          <label className="block text-sm font-medium">
             {t.qt.book}
             <select value={book} onChange={e => changeBook(Number(e.target.value))} className={`${selectClass} mt-1.5`} disabled={busy}>
               {BOOK_CHAPTERS.map((_, i) => (
@@ -220,62 +266,56 @@ export function QtNewView() {
               ))}
             </select>
           </label>
-          <label className="col-span-2 text-sm font-medium sm:col-span-1">
-            {t.qt.chapter}
-            <select value={chapter} onChange={e => changeChapter(Number(e.target.value))} className={`${selectClass} mt-1.5`} disabled={busy}>
-              {Array.from({ length: BOOK_CHAPTERS[book - 1] }, (_, i) => (
-                <option key={i + 1} value={i + 1}>
-                  {i + 1}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm font-medium">
-            {t.qt.from}
-            <select
-              value={from}
-              onChange={e => {
-                const value = Number(e.target.value);
-                setFrom(value);
-                if (to < value || to - value + 1 > MAX_VERSES) setTo(Math.min(value + 14, verseCount));
-              }}
-              className={`${selectClass} mt-1.5`}
-              disabled={busy}
-            >
-              {verseOptions.map(v => (
-                <option key={v} value={v}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm font-medium">
-            {t.qt.to}
-            <select value={end} onChange={e => setTo(Number(e.target.value))} className={`${selectClass} mt-1.5`} disabled={busy}>
-              {verseOptions
-                .filter(v => v >= from && v - from + 1 <= MAX_VERSES)
-                .map(v => (
-                  <option key={v} value={v}>
-                    {v}
+          <fieldset>
+            <legend className="text-sm font-medium">{t.qt.start}</legend>
+            <div className="mt-1.5 grid grid-cols-2 gap-3">
+              <select value={chapter} onChange={e => changeChapter(Number(e.target.value))} className={selectClass} disabled={busy} aria-label={t.qt.startChapter}>
+                {numbers(lastChapter).map(c => (
+                  <option key={c} value={c}>
+                    {t.qt.chapterN.replace('{n}', String(c))}
                   </option>
                 ))}
-            </select>
-          </label>
+              </select>
+              <select value={from} onChange={e => changeFrom(Number(e.target.value))} className={selectClass} disabled={busy} aria-label={t.qt.startVerse}>
+                {numbers(countOf(chapter) || from).map(v => (
+                  <option key={v} value={v}>
+                    {t.qt.verseN.replace('{n}', String(v))}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend className="text-sm font-medium">{t.qt.end}</legend>
+            <div className="mt-1.5 grid grid-cols-2 gap-3">
+              <select value={chapterTo} onChange={e => changeChapterTo(Number(e.target.value))} className={selectClass} disabled={busy} aria-label={t.qt.endChapter}>
+                {chapterToOptions.map(c => (
+                  <option key={c} value={c}>
+                    {t.qt.chapterN.replace('{n}', String(c))}
+                  </option>
+                ))}
+              </select>
+              <select value={end} onChange={e => setTo(Number(e.target.value))} className={selectClass} disabled={busy} aria-label={t.qt.endVerse}>
+                {(toOptions.length ? toOptions : [end]).map(v => (
+                  <option key={v} value={v}>
+                    {t.qt.verseN.replace('{n}', String(v))}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </fieldset>
         </div>
       )}
-      <p className="mt-2 text-xs text-ink-soft">{t.qt.maxVerses}</p>
+      <p className={`mt-2 text-xs ${tooMany ? 'font-semibold text-seal' : 'text-ink-soft'}`} role={tooMany ? 'alert' : undefined}>
+        {tooMany ? t.qt.tooManyVerses.replace('{n}', String(picked.length)) : t.qt.maxVerses}
+      </p>
 
       {picked.length > 0 && (
         <div className="mt-6 max-h-72 overflow-y-auto rounded-2xl bg-sheet px-5 py-4 text-[15px] leading-[1.8]">
           <p className="mb-2 text-sm font-semibold text-indigo">
-            {book !== null && `${bookName(book, lang)} ${chapter}:${from}${end > from ? `-${end}` : ''}`}
+            {label} · {t.qt.verseCount.replace('{n}', String(picked.length))}
           </p>
-          {picked.map(v => (
-            <p key={v.verse}>
-              <sup className="mr-1 text-ink-soft">{v.verse}</sup>
-              {v.text}
-            </p>
-          ))}
+          <VerseLines verses={picked} showChapter={crossChapter} />
         </div>
       )}
 
@@ -286,12 +326,33 @@ export function QtNewView() {
       )}
       <button
         onClick={create}
-        disabled={busy || book === null || picked.length === 0}
+        disabled={busy || book === null || picked.length === 0 || tooMany}
         className="mt-8 h-[52px] w-full rounded-xl bg-indigo text-[16px] font-semibold text-white disabled:opacity-60"
       >
         {busy ? t.qt.generating : t.qt.generate}
       </button>
     </div>
+  );
+}
+
+/** 절 목록 — 장을 넘는 본문이면 장이 바뀌는 곳에 장 표시 */
+function VerseLines({ verses, showChapter }: { verses: Verse[]; showChapter: boolean }) {
+  const { t } = useI18n();
+  return (
+    <>
+      {verses.map((v, i) => {
+        const chapterStarts = showChapter && v.chapter !== undefined && (i === 0 || verses[i - 1].chapter !== v.chapter);
+        return (
+          <Fragment key={`${v.chapter ?? 0}:${v.verse}`}>
+            {chapterStarts && <p className={`text-sm font-semibold text-indigo ${i > 0 ? 'mt-3' : ''}`}>{t.qt.chapterN.replace('{n}', String(v.chapter))}</p>}
+            <p>
+              <sup className="mr-1.5 text-ink-soft">{v.verse}</sup>
+              {v.text}
+            </p>
+          </Fragment>
+        );
+      })}
+    </>
   );
 }
 
@@ -408,12 +469,7 @@ export function QtDetailView() {
       <section className="mt-8 rounded-2xl bg-indigo-soft px-6 py-6 sm:px-8">
         <h2 className="text-sm font-semibold text-indigo">{t.qt.passage}</h2>
         <div className="mt-3 space-y-1 text-[17px] leading-[1.85]">
-          {qt.verses.map(v => (
-            <p key={v.verse}>
-              <sup className="mr-1.5 text-ink-soft">{v.verse}</sup>
-              {v.text}
-            </p>
-          ))}
+          <VerseLines verses={qt.verses} showChapter={(qt.chapterTo ?? qt.chapter) !== qt.chapter} />
         </div>
       </section>
 
