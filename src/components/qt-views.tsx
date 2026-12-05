@@ -12,6 +12,8 @@ export interface QtSummary {
   reference: string;
   title: string;
   written: boolean;
+  /** 서버가 태그를 지원하기 전 응답에는 없다 */
+  tags?: string[];
   createdAt: string;
 }
 
@@ -40,11 +42,20 @@ export interface Qt {
   reflection: string;
   /** 서버가 사진을 지원하기 전 응답에는 없을 수 있다 */
   images?: string[];
+  tags?: string[];
   createdAt: string;
   updatedAt: string;
 }
 
 const MAX_IMAGES = 6;
+const MAX_TAGS = 10;
+const TAG_MAX_LENGTH = 20;
+
+/** 서버와 같은 규칙 — 앞의 # · 공백을 떼고 영문 소문자, 글자 · 숫자 · _ 20자까지 */
+function normalizeTag(value: string): string | null {
+  const tag = value.normalize('NFC').replace(/^[\s#]+/, '').replace(/\s+/g, '').toLowerCase();
+  return tag && tag.length <= TAG_MAX_LENGTH && /^[\p{L}\p{N}_]+$/u.test(tag) ? tag : null;
+}
 const selectClass = 'h-11 w-full rounded-lg border border-rule bg-sheet px-3 text-[15px]';
 const textareaClass = 'block w-full resize-y rounded-xl border border-rule bg-sheet px-4 py-3 text-[16px] leading-[1.7] focus:border-indigo focus:outline-none';
 
@@ -64,6 +75,7 @@ function QtRow({ qt }: { qt: QtSummary }) {
           <p className="mt-0.5 truncate text-sm text-ink-soft">
             {qt.reference} · {date(qt.createdAt)}
           </p>
+          {!!qt.tags?.length && <p className="mt-1 truncate text-sm text-indigo">{qt.tags.map(tag => `#${tag}`).join(' ')}</p>}
         </div>
         <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${qt.written ? 'bg-indigo-soft text-indigo' : 'bg-surface text-ink-soft'}`}>
           {qt.written ? t.qt.written : t.qt.notWritten}
@@ -80,21 +92,46 @@ export function QtListView() {
   const [qts, setQts] = useState<QtSummary[] | null>(null);
   const [more, setMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** 고른 해시태그 — 주소의 ?tag= 와 맞춘다 (undefined = 아직 주소를 읽지 않음) */
+  const [tag, setTag] = useState<string | null | undefined>(undefined);
+  const [tags, setTags] = useState<{ tag: string; count: number }[]>([]);
 
   const load = useCallback(
-    (before?: string) =>
-      api<{ qts: QtSummary[] }>('GET', `/qts${before ? `?before=${before}` : ''}`)
+    (selected: string | null, before?: string) => {
+      const query = new URLSearchParams();
+      if (before) query.set('before', before);
+      if (selected) query.set('tag', selected);
+      const qs = query.toString();
+      return api<{ qts: QtSummary[] }>('GET', `/qts${qs ? `?${qs}` : ''}`)
         .then(result => {
           setQts(list => (before ? [...(list ?? []), ...result.qts] : result.qts));
           setMore(result.qts.length === 30);
         })
-        .catch(e => setError(errorText(e))),
+        .catch(e => setError(errorText(e)));
+    },
     [errorText],
   );
 
   useEffect(() => {
-    void Promise.resolve().then(() => load());
-  }, [load]);
+    void Promise.resolve().then(() => setTag(new URLSearchParams(window.location.search).get('tag')));
+    api<{ tags: { tag: string; count: number }[] }>('GET', '/qts/tags')
+      .then(result => setTags(result.tags))
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    if (tag === undefined) return;
+    void Promise.resolve().then(() => load(tag));
+  }, [tag, load]);
+
+  const selectTag = (next: string | null) => {
+    setQts(null);
+    setTag(next);
+    const url = new URL(window.location.href);
+    if (next) url.searchParams.set('tag', next);
+    else url.searchParams.delete('tag');
+    window.history.replaceState(null, '', url);
+  };
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
@@ -108,6 +145,35 @@ export function QtListView() {
         </Link>
       </div>
 
+      {(tags.length > 0 || tag) && (
+        <div className="mt-8 flex gap-2 overflow-x-auto pb-1" role="group" aria-label={t.qt.tags}>
+          <button
+            type="button"
+            onClick={() => selectTag(null)}
+            aria-pressed={!tag}
+            className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium ${!tag ? 'bg-indigo text-white' : 'bg-surface text-ink-soft hover:text-indigo'}`}
+          >
+            {t.qt.allTags}
+          </button>
+          {tag && !tags.some(item => item.tag === tag) && (
+            <button type="button" aria-pressed className="shrink-0 rounded-full bg-indigo px-3.5 py-1.5 text-sm font-medium text-white">
+              #{tag}
+            </button>
+          )}
+          {tags.map(item => (
+            <button
+              key={item.tag}
+              type="button"
+              onClick={() => selectTag(item.tag === tag ? null : item.tag)}
+              aria-pressed={item.tag === tag}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium ${item.tag === tag ? 'bg-indigo text-white' : 'bg-surface text-ink-soft hover:text-indigo'}`}
+            >
+              #{item.tag} <span className="opacity-70">{item.count}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       {error && (
         <p className="mt-8 text-sm text-seal" role="alert">
           {error}
@@ -116,7 +182,7 @@ export function QtListView() {
       {qts === null ? (
         !error && <p className="mt-10 text-ink-soft">…</p>
       ) : qts.length === 0 ? (
-        <p className="mt-10 text-ink-soft">{t.qt.empty}</p>
+        <p className="mt-10 text-ink-soft">{tag ? t.qt.emptyTag.replace('{tag}', tag) : t.qt.empty}</p>
       ) : (
         <ul className="mt-8 divide-y divide-rule border-y border-rule">
           {qts.map(qt => (
@@ -125,7 +191,7 @@ export function QtListView() {
         </ul>
       )}
       {more && qts && (
-        <button onClick={() => load(qts.at(-1)?.id)} className="mt-6 w-full rounded-xl bg-surface py-3 text-sm font-semibold">
+        <button onClick={() => load(tag ?? null, qts.at(-1)?.id)} className="mt-6 w-full rounded-xl bg-surface py-3 text-sm font-semibold">
           …
         </button>
       )}
@@ -362,6 +428,9 @@ export function QtDetailView() {
   const [answers, setAnswers] = useState<string[]>([]);
   const [reflection, setReflection] = useState('');
   const [images, setImages] = useState<string[]>([]);
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagDraft, setTagDraft] = useState('');
+  const [tagError, setTagError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
@@ -374,6 +443,7 @@ export function QtDetailView() {
         setAnswers(result.questions.map((_, i) => result.answers[i] ?? ''));
         setReflection(result.reflection);
         setImages(result.images ?? []);
+        setTags(result.tags ?? []);
       })
       .catch(e => setError(errorText(e)));
   }, [id, errorText]);
@@ -383,8 +453,9 @@ export function QtDetailView() {
       !!qt &&
       (reflection !== qt.reflection ||
         answers.some((answer, i) => answer !== (qt.answers[i] ?? '')) ||
-        images.join('\n') !== (qt.images ?? []).join('\n')),
-    [qt, answers, reflection, images],
+        images.join('\n') !== (qt.images ?? []).join('\n') ||
+        tags.join('\n') !== (qt.tags ?? []).join('\n')),
+    [qt, answers, reflection, images, tags],
   );
 
   // 저장하지 않고 나가려 하면 브라우저가 한 번 묻는다
@@ -399,13 +470,41 @@ export function QtDetailView() {
     setStatus('saving');
     setError(null);
     try {
-      const result = await api<Qt>('PUT', `/qts/${id}`, { answers, reflection, images });
+      // 입력 중인 태그도 함께 저장
+      const pending = tagDraft.trim() ? normalizeTag(tagDraft) : null;
+      const nextTags = pending && !tags.includes(pending) && tags.length < MAX_TAGS ? [...tags, pending] : tags;
+      const result = await api<Qt>('PUT', `/qts/${id}`, { answers, reflection, images, tags: nextTags });
+      setTags(result.tags ?? nextTags);
+      if (pending) setTagDraft('');
       setQt(result);
       setStatus('saved');
     } catch (e) {
       setError(errorText(e));
       setStatus('idle');
     }
+  };
+
+  /** 입력한 글을 태그로 — 쉼표 · 띄어쓰기로 여러 개를 한 번에 넣을 수 있다 */
+  const addTags = (text: string) => {
+    const parts = text.split(/[\s,]+/).filter(part => part.replace(/#/g, '').trim());
+    if (!parts.length) return;
+    const next = [...tags];
+    for (const part of parts) {
+      const tag = normalizeTag(part);
+      if (!tag) {
+        setTagError(t.qt.tagInvalid);
+        return;
+      }
+      if (next.includes(tag)) continue;
+      if (next.length >= MAX_TAGS) {
+        setTagError(t.qt.tagTooMany);
+        break;
+      }
+      next.push(tag);
+    }
+    setTags(next);
+    setTagDraft('');
+    setStatus('idle');
   };
 
   /** 고르면 바로 올리고, 받은 주소는 저장할 때 QT 에 붙는다 */
@@ -522,6 +621,66 @@ export function QtDetailView() {
           placeholder={t.qt.reflectionPlaceholder}
           className={`${textareaClass} mt-3`}
         />
+      </section>
+
+      <section className="mt-12">
+        <label htmlFor="qt-tag" className="text-lg font-bold">
+          {t.qt.tags}
+        </label>
+        <p className="mt-1 text-sm text-ink-soft">{t.qt.tagsHint}</p>
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-rule bg-sheet px-3 py-2.5 focus-within:border-indigo">
+          {tags.map(tag => (
+            <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-indigo-soft py-1 pr-1 pl-3 text-sm font-medium text-indigo">
+              <Link href={`/${lang}/qt?tag=${encodeURIComponent(tag)}`} className="hover:underline">
+                #{tag}
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setTags(list => list.filter(item => item !== tag));
+                  setStatus('idle');
+                }}
+                aria-label={t.qt.removeTag.replace('{tag}', tag)}
+                className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-indigo hover:text-white"
+              >
+                <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={3} aria-hidden>
+                  <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
+                </svg>
+              </button>
+            </span>
+          ))}
+          {tags.length < MAX_TAGS && (
+            <input
+              id="qt-tag"
+              value={tagDraft}
+              onChange={e => {
+                const value = e.target.value;
+                setTagError(null);
+                // 띄어쓰기 · 쉼표를 치면 거기까지를 태그로
+                if (/[\s,]$/.test(value)) addTags(value);
+                else setTagDraft(value);
+              }}
+              onKeyDown={e => {
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  addTags(tagDraft);
+                } else if (e.key === 'Backspace' && !tagDraft && tags.length) {
+                  setTags(list => list.slice(0, -1));
+                  setStatus('idle');
+                }
+              }}
+              onBlur={() => tagDraft.trim() && addTags(tagDraft)}
+              placeholder={tags.length ? '' : t.qt.tagPlaceholder}
+              maxLength={TAG_MAX_LENGTH + 1}
+              className="min-w-[8rem] flex-1 bg-transparent py-1 text-[16px] focus:outline-none"
+            />
+          )}
+        </div>
+        {tagError && (
+          <p className="mt-2 text-sm text-seal" role="alert">
+            {tagError}
+          </p>
+        )}
       </section>
 
       <section className="mt-12">
